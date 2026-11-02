@@ -17,7 +17,7 @@ A cognitive training app for future pilots and astronauts. Six competences, trai
 | ![Multitasking](https://img.shields.io/badge/Multitasking-FFAD1F?style=for-the-badge) | `#FFAD1F` orange | several systems at once |
 
 > **Status:** early development. Statistics are stored locally for testing; accounts and a
-> backend (Supabase) come later.
+> backend (Supabase) come later. What comes next: [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -132,8 +132,8 @@ scripts/                  checks runnable with plain Node (no install): the two 
 - **Two separate scores.** The radar (0–1000 per competence) comes only from the daily training, through a moving
   average weighted by level. The Cadet Score accumulates the points of daily training and daily missions. Full
   details, formulas and record formats: [`src/stats/STATS.md`](src/stats/STATS.md).
-- **Design language.** Pure black backgrounds, thin type (Gontserrat Light / Regular, Garet for numbers, Nunito for
-  the large score), one colour per competence used as an accent only, no heavy borders or drop shadows, glow and
+- **Design language.** Pure black backgrounds, thin type (Gontserrat Light / Regular for text, Nunito ExtraLight for
+  numbers and the large score), one colour per competence used as an accent only, no heavy borders or drop shadows, glow and
   motion used sparingly. The single source of truth for colours and labels is
   [`src/theme/spaceCadet.js`](src/theme/spaceCadet.js).
 
@@ -144,7 +144,11 @@ react-native-svg · expo-speech / expo-audio · AsyncStorage.
 
 ## Credits
 
-- Fonts and animated icons are freely available assets from their respective authors.
+- Fonts: [Gontserrat](https://ospiro.com) (a derivative of [Montserrat](https://github.com/JulietaUla/Montserrat)),
+  [Nunito](https://github.com/googlefonts/nunito) and [Nunito Sans](https://github.com/Fonthausen/NunitoSans), under
+  the SIL Open Font License 1.1 ([`src/assets/fonts/OFL.txt`](src/assets/fonts/OFL.txt)).
+- Astronaut, Brain and Rocket icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT
+  ([`src/assets/gifs/LICENSE`](src/assets/gifs/LICENSE)).
 
 ## License
 

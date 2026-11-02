@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   title: { paddingHorizontal: 24, color: SPACE_CADET.white, fontFamily: "Gontserrat-Light", fontSize: 32, marginTop: 4 },
   radarWrap: { alignItems: "center", marginTop: 0 },
   axisLabel: { position: "absolute", width: 120, height: 40, alignItems: "center", justifyContent: "center" },
-  axisScore: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 17 },
+  axisScore: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 17 },
   axisName: { fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.2, marginTop: 2, textTransform: "uppercase" },
   legend: { flexDirection: "row", justifyContent: "center", gap: 22, marginTop: 2 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 8 },

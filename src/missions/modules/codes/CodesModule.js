@@ -91,9 +91,9 @@ const styles = StyleSheet.create({
   identity: { color: SPACE_CADET.textSecondary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.2 },
   message: { flex: 1, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingLeft: 8 },
   to: { color: SPACE_CADET.textSecondary, fontFamily: "Gontserrat-SemiBold", fontSize: 10, letterSpacing: 1.3 },
-  code: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 26, letterSpacing: 3 },
+  code: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 26, letterSpacing: 3 },
   idle: { flex: 1, textAlign: "right", color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.6 },
   options: { flex: 1, flexDirection: "row", gap: 6 },
   option: { flex: 1, height: 40, borderRadius: 12, borderWidth: 1, borderColor: SPACE_CADET.borderDefault, alignItems: "center", justifyContent: "center" },
-  optionText: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 14, letterSpacing: 1 },
+  optionText: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 14, letterSpacing: 1 },
 });

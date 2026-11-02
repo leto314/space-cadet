@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   dotPending: { opacity: 0.45 },
   week: { paddingHorizontal: 24, marginTop: 40 },
   weekTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
-  weekTotal: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 15 },
+  weekTotal: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 15 },
   weekUnit: { color: SPACE_CADET.textSecondary, fontFamily: "Gontserrat-Regular", fontSize: 13 },
   bars: { flexDirection: "row", justifyContent: "space-between", marginTop: 22 },
   barColumn: { flex: 1, alignItems: "center" },

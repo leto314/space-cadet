@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   header: { position: "absolute", top: 12, left: 14, flexDirection: "row", alignItems: "center", gap: 8 },
   roseWrap: { flex: 1, alignItems: "center", justifyContent: "center", marginTop: 18 },
   plane: { position: "absolute", width: 30, height: 30 },
-  readout: { color: SPACE_CADET.textSecondary, fontFamily: "Garet-Book", fontSize: 12 },
+  readout: { color: SPACE_CADET.textSecondary, fontFamily: "Nunito-ExtraLight", fontSize: 12 },
   orderArea: { flex: 1, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 },
   order: { color: SPACE_CADET.white, fontFamily: "Gontserrat-SemiBold", fontSize: 13, letterSpacing: 0.8, lineHeight: 18, marginTop: 6 },
   orderIdle: { color: SPACE_CADET.textTertiary },

@@ -33,7 +33,6 @@ export default function App() {
     "Gontserrat-Light": require("./src/assets/fonts/Gontserrat-Light.ttf"),
     "Gontserrat-SemiBold": require("./src/assets/fonts/Gontserrat-SemiBold.ttf"),
     "Gontserrat-Bold": require("./src/assets/fonts/Gontserrat-Bold.ttf"),
-    "Garet-Book": require("./src/assets/fonts/Garet-Book.ttf"),
     "Nunito-Light": require("./src/assets/fonts/Nunito-Light.ttf"),
     "Nunito-ExtraLight": require("./src/assets/fonts/Nunito-ExtraLight.ttf"),
     "NunitoSans-ExtraLight": require("./src/assets/fonts/NunitoSans-ExtraLight.ttf"),

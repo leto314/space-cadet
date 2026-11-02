@@ -906,7 +906,7 @@ const styles = StyleSheet.create({
     marginBottom: 9,
   },
   helperText: {
-    fontFamily: "Garet-Book",
+    fontFamily: "Nunito-ExtraLight",
     fontSize: 16,
     lineHeight: 22,
     color: SPACE_CADET.textSecondary,
@@ -1088,7 +1088,7 @@ const styles = StyleSheet.create({
   },
   summaryScreen: { flex: 1, alignItems: "center", paddingHorizontal: 20, paddingTop: 58, paddingBottom: 28 },
   summaryTitle: { color: SPACE_CADET.white, fontFamily: "Gontserrat-Light", fontSize: 31, marginTop: 8 },
-  summaryCaption: { color: SPACE_CADET.textSecondary, fontFamily: "Garet-Book", fontSize: 17, marginTop: 8, marginBottom: 26 },
+  summaryCaption: { color: SPACE_CADET.textSecondary, fontFamily: "Nunito-ExtraLight", fontSize: 17, marginTop: 8, marginBottom: 26 },
   resultCard: {
     width: "100%",
     backgroundColor: SPACE_CADET.surface1,
@@ -1107,7 +1107,7 @@ const styles = StyleSheet.create({
     color: SPACE_CADET.textSecondary,
     lineHeight: 24,
   },
-  resultValue: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 15 },
+  resultValue: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 15 },
   actions: {
     width: "100%",
     gap: 12,

@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   callsign: { color: SPACE_CADET.textSecondary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.2 },
   tuner: { flex: 1, flexDirection: "row", alignItems: "center" },
   readout: { width: 84 },
-  frequency: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 22, marginTop: 4 },
+  frequency: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 22, marginTop: 4 },
   track: { flex: 1, height: 44, justifyContent: "center", marginLeft: 8 },
   rail: { position: "absolute", left: THUMB / 2, right: THUMB / 2, height: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   tick: { width: 1, height: 6, backgroundColor: SPACE_CADET.borderDefault },

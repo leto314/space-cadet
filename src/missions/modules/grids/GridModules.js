@@ -136,6 +136,6 @@ const styles = StyleSheet.create({
   gridRow: { flex: 1, flexDirection: "row" },
   cell: { flex: 1, borderRadius: 10, borderWidth: 1, borderColor: SPACE_CADET.borderSubtle, backgroundColor: SPACE_CADET.black, alignItems: "center", justifyContent: "center", shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0 },
   cellDone: { backgroundColor: "transparent", borderColor: "transparent" },
-  cellText: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 17 },
+  cellText: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 17 },
   cellTextDone: { color: SPACE_CADET.textTertiary, opacity: 0.4 },
 });

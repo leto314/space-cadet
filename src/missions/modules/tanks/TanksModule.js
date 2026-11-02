@@ -11,7 +11,7 @@ import { advance, BAND_HALF, buildContent, emptyStats, initialState, moduleResul
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 function PipeNumber({ x, y, number, color }) {
-  return <SvgText x={x} y={y} fill={color} fontSize="11" fontFamily="Garet-Book" textAnchor="middle">{number}</SvgText>;
+  return <SvgText x={x} y={y} fill={color} fontSize="11" fontFamily="Nunito-ExtraLight" textAnchor="middle">{number}</SvgText>;
 }
 
 function Arrow({ x, y, direction, color }) {
@@ -136,10 +136,10 @@ const styles = StyleSheet.create({
   // Target band in white, so its edges never get confused with the (coloured) liquid surface.
   band: { position: "absolute", left: 0, right: 0, zIndex: 2, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(255,255,255,0.7)", backgroundColor: "rgba(255,255,255,0.06)" },
   liquid: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopWidth: 1.5 },
-  tankLabel: { position: "absolute", bottom: 4, left: 0, right: 0, textAlign: "center", color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 12, opacity: 0.8 },
+  tankLabel: { position: "absolute", bottom: 4, left: 0, right: 0, textAlign: "center", color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 12, opacity: 0.8 },
   valveBlock: { padding: 10, gap: 8 },
   valveRow: { flex: 1, flexDirection: "row", gap: 8 },
   valve: { flex: 1, borderRadius: 14, borderWidth: 1, borderColor: SPACE_CADET.borderSubtle, alignItems: "center", justifyContent: "center", shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0 },
-  valveNumber: { fontFamily: "Garet-Book", fontSize: 20 },
+  valveNumber: { fontFamily: "Nunito-ExtraLight", fontSize: 20 },
   pressed: { transform: [{ scale: 0.96 }] },
 });

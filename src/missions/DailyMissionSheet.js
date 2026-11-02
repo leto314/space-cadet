@@ -150,8 +150,8 @@ const styles = StyleSheet.create({
   lineTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 10 }, label: { color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.4 },
   formats: { flexDirection: "row", gap: 10, marginTop: 22 },
   format: { flex: 1, borderRadius: 18, borderWidth: 1, borderColor: SPACE_CADET.borderSubtle, paddingVertical: 14, paddingHorizontal: 16 }, formatSelected: { borderColor: SPACE_CADET.white, backgroundColor: "rgba(255,255,255,0.07)" },
-  formatLabel: { color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.5 }, formatLabelSelected: { color: SPACE_CADET.textSecondary }, formatValue: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 26, marginTop: 4 }, formatValueDim: { color: SPACE_CADET.textTertiary },
-  system: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }, systemDot: { width: 7, height: 7, borderRadius: 4 }, systemText: { flex: 1, color: SPACE_CADET.white, fontFamily: "Gontserrat-Regular", fontSize: 15 }, systemShare: { color: SPACE_CADET.textSecondary, fontFamily: "Garet-Book", fontSize: 15 },
+  formatLabel: { color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.5 }, formatLabelSelected: { color: SPACE_CADET.textSecondary }, formatValue: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 26, marginTop: 4 }, formatValueDim: { color: SPACE_CADET.textTertiary },
+  system: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }, systemDot: { width: 7, height: 7, borderRadius: 4 }, systemText: { flex: 1, color: SPACE_CADET.white, fontFamily: "Gontserrat-Regular", fontSize: 15 }, systemShare: { color: SPACE_CADET.textSecondary, fontFamily: "Nunito-ExtraLight", fontSize: 15 },
   footer: { position: "absolute", right: 0, left: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 68, backgroundColor: SPACE_CADET.black },
   flight: { position: "absolute", top: 0, right: 0, left: 0, bottom: 34, zIndex: 40, backgroundColor: SPACE_CADET.black },
 });

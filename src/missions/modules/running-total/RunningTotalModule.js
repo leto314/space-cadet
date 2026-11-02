@@ -74,6 +74,6 @@ export const runningTotalModule = { ...runningTotalSpec, Component: RunningTotal
 const styles = StyleSheet.create({
   strip: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16 },
   caption: { color: SPACE_CADET.textSecondary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.2, marginTop: 5 },
-  value: { color: SPACE_CADET.white, fontFamily: "Garet-Book", fontSize: 26 },
+  value: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 26 },
   idle: { color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-SemiBold", fontSize: 9, letterSpacing: 1.6 },
 });
