@@ -50,6 +50,7 @@ export default async function* reporter(source) {
   yield `RESULT: ${passed + failed + skipped} tests, ${passed} passed, ${failed} failed${skipped ? `, ${skipped} skipped` : ""}  ->  ${verdict}\n`;
   yield "\n";
   yield dim(`Options: npm run test:${SUITE || "<games|missions>"} -- --details   (why each failing test fails)\n`);
-  yield dim(`         npm run test:${SUITE || "<games|missions>"} -- --only=<file>   (one test file only: ${SUITE === "games" ? "airways, n-back, circuits..." : "layout, generator, modules, wiring"})\n`);
+  const FILES = { games: "airways, n-back, circuits...", missions: "layout, generator, modules, wiring", stats: "summary" };
+  yield dim(`         npm run test:${SUITE || "<games|missions|stats>"} -- --only=<file>   (one test file only: ${FILES[SUITE] ?? FILES.missions})\n`);
   yield dim("         --no-color   (plain text)   --help\n");
 }

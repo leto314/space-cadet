@@ -9,6 +9,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailySession, buildSession, dailyResult, DAILY_MATRICES, FILLS, LAYOUTS, range, SHAPES, SIZE_SCALES } from "./logic";
 
 const ACCENT = SPACE_CADET.logic;
@@ -129,7 +130,8 @@ export function PatternMatrixGame({ onExit, daily = null }) {
   }
   function finishDaily() { daily.onFinish(dailyResult(resultsRef.current)); }
 
-  const preflight = <GameSetupShell title="Pattern Matrix" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests abstract reasoning. Along each row of the matrix, shapes, sizes, fills, counts or positions change according to hidden rules. Work out the rules and pick the panel that completes the matrix.Easy: A single attribute changes along each row.Medium: Two rules at once, with split and nested layouts.Hard: Three rules at once, including additions and overlays. Progressive starts easy and ends hard.">
+  const history = useClearanceRecord("pattern-matrix", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => { if (!resultsRef.current.length) return null; const outcome = dailyResult(resultsRef.current); return { score: outcome.score, metrics: outcome.metrics, settings: settingsRef.current }; } });
+  const preflight = <GameSetupShell history={history} title="Pattern Matrix" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests abstract reasoning. Along each row of the matrix, shapes, sizes, fills, counts or positions change according to hidden rules. Work out the rules and pick the panel that completes the matrix.Easy: A single attribute changes along each row.Medium: Two rules at once, with split and nested layouts.Hard: Three rules at once, including additions and overlays. Progressive starts easy and ends hard.">
     <PickerSetting label="Matrices" hint="Number of matrices in the session" options={[3, 5, 8].map((value) => ({ value, label: String(value) }))} value={puzzleCount} onChange={setPuzzleCount} />
     <SettingCard label="Options" hint="Answer panels to choose from">
       <ChoiceRow>{[4, 6].map((value) => <ChoiceButton key={value} label={String(value)} selected={optionCount === value} accent={ACCENT} onPress={() => setOptionCount(value)} />)}</ChoiceRow>

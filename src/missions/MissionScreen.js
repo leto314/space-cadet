@@ -5,7 +5,8 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "
 
 import { PulsingPrompt } from "../components/PulsingPrompt";
 import { missionRecord } from "../stats/records";
-import { saveMission } from "../stats/storage";
+import { missionPoints } from "../stats/formulas";
+import { applyDailyMission, saveMission } from "../stats/storage";
 import { CATEGORY_COLORS, getCategoryLabel, SPACE_CADET } from "../theme/spaceCadet";
 import { triggerSelectionHaptic, triggerSuccessHaptic } from "../utils/haptics";
 import { deriveSeed } from "../utils/random";
@@ -205,7 +206,11 @@ export function MissionScreen({ onClose, mission }) {
     setResults({ score, perModule });
     setPhase("results");
     void triggerSuccessHaptic();
-    void saveMission(missionRecord({ source: mission.source ?? "mode", dayKey: mission.dayKey ?? null, format: mission.format ?? null, seed, moduleIds: flown.map((module) => module.id), durationMs, progressive, startedAt: startedAt.current, endedAt: Date.now(), score, modules: lines.map((line) => ({ moduleId: line.id, competence: line.competence, share: line.share, performance: line.performance, points: line.points, metrics: { detail: line.detail } })) }));
+    // The daily mission also earns the day's mission points (the first flight of the day only); Mission Mode never does.
+    void (async () => {
+      const record = await saveMission(missionRecord({ source: mission.source ?? "mode", dayKey: mission.dayKey ?? null, format: mission.format ?? null, seed, moduleIds: flown.map((module) => module.id), durationMs, progressive, startedAt: startedAt.current, endedAt: Date.now(), score, modules: lines.map((line) => ({ moduleId: line.id, competence: line.competence, share: line.share, performance: line.performance, points: line.points, metrics: { detail: line.detail } })) }));
+      if (record.source === "daily" && record.dayKey) await applyDailyMission({ dayKey: record.dayKey, points: missionPoints(score, record.format ?? "regular") });
+    })();
   }
   function replay() {
     registry.current = {};

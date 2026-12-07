@@ -6,8 +6,8 @@ import Animated, { clamp, Easing, interpolate, runOnJS, useAnimatedStyle, useSha
 import { PressScaleButton } from "../components/GameSetupShell";
 import { CATEGORY_COLORS, getCategoryLabel, SPACE_CADET } from "../theme/spaceCadet";
 import { triggerSelectionHaptic } from "../utils/haptics";
-import { deriveSeed, missionDay } from "../utils/random";
-import { syncTrustedTime, trustedNow } from "../utils/trustedTime";
+import { deriveSeed } from "../utils/random";
+import { useTrustedDay } from "../utils/useTrustedDay";
 import { competenceShares, missionForDay } from "./generator";
 import { formatClock } from "./kit";
 import { CompetenceLine } from "./MissionModeScreen";
@@ -24,27 +24,18 @@ const FORMATS = [{ key: "short", label: "SHORT" }, { key: "regular", label: "REG
 export function DailyMissionSheet({ onClose }) {
   const { height } = useWindowDimensions();
   const collapsedOffset = Math.round(height * 0.42);
-  const [day, setDay] = useState(null);
-  const [clockState, setClockState] = useState("syncing");
+  // The mission of the day is chosen from server time (midnight in France for everyone), never from the phone's
+  // clock (see useTrustedDay; the debug mode can move the day).
+  const { day, clockState, retry: resolveDay } = useTrustedDay();
   const [format, setFormat] = useState("short");
   const [flight, setFlight] = useState(null);
   const [expanded, setExpanded] = useState(false);
   const sheetY = useSharedValue(height);
   const dragOrigin = useSharedValue(collapsedOffset);
   // The mission of the day, with its memory of the days before it (rebuilt, not stored: the same on every phone).
-  const mission = useMemo(() => (day ? missionForDay(day.key) : null), [day]);
+  const mission = useMemo(() => (day ? missionForDay(day.key) : null), [day?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { sheetY.value = withTiming(collapsedOffset, { duration: 360, easing: Easing.out(Easing.cubic) }); }, [collapsedOffset, sheetY]);
-  useEffect(() => { void resolveDay(); }, []);
-
-  // The mission of the day is chosen from server time (midnight in France for everyone), never from the phone's
-  // clock. Development builds fall back to the device clock so the web preview works offline.
-  async function resolveDay() {
-    setClockState("syncing");
-    if (await syncTrustedTime()) { setDay(missionDay(trustedNow())); setClockState("verified"); return; }
-    if (__DEV__) { setDay(missionDay(Date.now())); setClockState("unverified"); return; }
-    setClockState("offline");
-  }
   function closeSheet() {
     sheetY.value = withTiming(height, { duration: 260, easing: Easing.in(Easing.cubic) }, (finished) => { if (finished) runOnJS(onClose)(); });
   }

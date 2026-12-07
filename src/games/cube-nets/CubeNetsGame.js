@@ -9,6 +9,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailyPuzzles, buildSession, cross, dailyResult, DAILY_SETTINGS, GLYPHS, MODE_CYCLE, neg, samplePuzzle, VIEW_SLOTS } from "./logic";
 
 const ACCENT = SPACE_CADET.spatial;
@@ -122,7 +123,8 @@ export function CubeNetsGame({ onExit, daily = null }) {
   }
   function finishDaily() { daily.onFinish(dailyResult(resultsRef.current)); }
 
-  const preflight = <GameSetupShell title="Cube Nets" categoryKey="spatial" onExit={onExit} onStart={prepareRun} rules="Tests mental folding. A cube is shown unfolded, seen from the outside, with a letter or digit on each face. The way each character is turned matters.Net → Cube: Pick the cube this net folds into.Net → Net: Pick the other net that folds into the same cube.Cube → Net: The same cube is shown from three corners. Pick the net that makes it.Easy: Wrong answers put opposite faces side by side.Medium: Some wrong answers have the right faces arranged the other way round.Hard: Some wrong answers differ only by one character turned. Progressive starts easy and ends hard.">
+  const history = useClearanceRecord("cube-nets", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => { if (!resultsRef.current.length) return null; const outcome = dailyResult(resultsRef.current); return { score: outcome.score, metrics: outcome.metrics, settings: settingsRef.current }; } });
+  const preflight = <GameSetupShell history={history} title="Cube Nets" categoryKey="spatial" onExit={onExit} onStart={prepareRun} rules="Tests mental folding. A cube is shown unfolded, seen from the outside, with a letter or digit on each face. The way each character is turned matters.Net → Cube: Pick the cube this net folds into.Net → Net: Pick the other net that folds into the same cube.Cube → Net: The same cube is shown from three corners. Pick the net that makes it.Easy: Wrong answers put opposite faces side by side.Medium: Some wrong answers have the right faces arranged the other way round.Hard: Some wrong answers differ only by one character turned. Progressive starts easy and ends hard.">
     <PickerSetting label="Mode" hint={mode === "mixed" ? "Alternates between all three" : mode === "fold" ? "Find the folded cube" : mode === "refold" ? "Find the matching net" : "One cube, three views: find its net"} options={["fold", "refold", "unfold", "mixed"].map((value) => ({ value, label: MODE_LABELS[value] }))} value={mode} onChange={setMode} />
     <PickerSetting label="Puzzles" hint="Number of puzzles in the session" options={[5, 8, 12].map((value) => ({ value, label: String(value) }))} value={puzzleCount} onChange={setPuzzleCount} />
     <PickerSetting label="Difficulty" hint={difficulty === "progressive" ? "Starts easy, ends hard" : undefined} options={["easy", "medium", "hard", "progressive"].map((value) => ({ value, label: value.toUpperCase() }))} value={difficulty} onChange={setDifficulty} />

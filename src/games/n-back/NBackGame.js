@@ -12,7 +12,8 @@ import { ensureAudioReady as ensureAppAudioReady } from "../../utils/audio";
 import { endVoiceSession, say, startVoiceSession, stopSpeaking } from "../../utils/voice";
 import { triggerSelectionHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
-import { buildBlock, buildDailyBlocks, countTargets, dailyResult, DIFFICULTY_OPTIONS, getChannelSummary, GRID_POSITIONS, START_DELAY_MS, STIMULUS_VISIBLE_MS, TOTAL_TRIALS } from "./logic";
+import { useClearanceRecord } from "../../stats/useClearance";
+import { buildBlock, buildDailyBlocks, channelShare, countTargets, dailyResult, DIFFICULTY_OPTIONS, getChannelSummary, GRID_POSITIONS, START_DELAY_MS, STIMULUS_VISIBLE_MS, TOTAL_TRIALS } from "./logic";
 
 const GRID_GAP = 10;
 const ACCENT = SPACE_CADET.memory;
@@ -156,7 +157,8 @@ export function NBackGame({ onExit, daily = null }) {
     else stats.current.visualFalse += 1;
   }
 
-  const preflight = <GameSetupShell title="N-back" categoryKey="memory" onExit={onExit} onStart={() => startMission(resetToReady)} rules="Tests working-memory updating. Mark a match when the current item repeats the item from N steps earlier.Easy: Listen for repeated characters.Medium: Watch for repeated grid positions.Hard: Monitor both channels at once."><PickerSetting label="Difficulty" options={DIFFICULTY_OPTIONS.map((option) => ({ value: option, label: option.label }))} value={selectedDifficulty} onChange={setSelectedDifficulty} /><PickerSetting label="N value" options={[1, 2, 3, 4, 5].map((value) => ({ value, label: String(value) }))} value={selectedN} onChange={setSelectedN} /></GameSetupShell>;
+  const history = useClearanceRecord("n-back", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => { const current = stats.current; if (!current) return null; const channels = blockRef.current?.config.channels ?? []; const shares = channels.map((channel) => channelShare({ hits: current[`${channel}Hits`], falseAlarms: current[`${channel}False`], targets: current[`${channel}Targets`], evaluatedTrials: current.evaluated })); if (!shares.length || !current.evaluated) return null; return { score: (shares.reduce((sum, share) => sum + share, 0) / shares.length) * 1000, metrics: summary, settings: { difficulty: selectedDifficulty.label, nValue: selectedN } }; } });
+  const preflight = <GameSetupShell history={history} title="N-back" categoryKey="memory" onExit={onExit} onStart={() => startMission(resetToReady)} rules="Tests working-memory updating. Mark a match when the current item repeats the item from N steps earlier.Easy: Listen for repeated characters.Medium: Watch for repeated grid positions.Hard: Monitor both channels at once."><PickerSetting label="Difficulty" options={DIFFICULTY_OPTIONS.map((option) => ({ value: option, label: option.label }))} value={selectedDifficulty} onChange={setSelectedDifficulty} /><PickerSetting label="N value" options={[1, 2, 3, 4, 5].map((value) => ({ value, label: String(value) }))} value={selectedN} onChange={setSelectedN} /></GameSetupShell>;
 
   return <View style={styles.container}>
     {phase === "preflight" || isReturning ? <Animated.View style={[styles.preflightLayer, isReturning && preflightStyle]}>{preflight}</Animated.View> : null}

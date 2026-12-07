@@ -4,6 +4,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailyLadder, buildSession, dailyResult, DAILY_STAGES } from "./logic";
 import { ChoiceButton, ChoiceRow, GameSetupShell, PickerSetting, SettingCard } from "../../components/GameSetupShell";
 import { PulsingPrompt } from "../../components/PulsingPrompt";
@@ -112,7 +113,8 @@ export function ContinuousTotalGame({ onExit, daily = null }) {
   const visibleValue = sequence ? (stepIndex === -1 ? String(sequence.start) : `${OPERATION_LABELS[sequence.steps[stepIndex].operation]} ${sequence.steps[stepIndex].operand}`) : "";
   const stageLabel = sequence?.pace ? `${PACES[sequence.pace]} · ${sequence.operations.length === 2 ? "+ AND −" : "ALL SIGNS"} · ${sequence.steps.length} STEPS` : null;
 
-  const preflight = <GameSetupShell title="Running Total" categoryKey="mentalMath" onExit={onExit} onStart={prepareRun} rules="Tests mental updating and sustained focus. Keep a running total as each operation appears, then enter the final total. Choose any operation mix; shorter intervals make the sequence harder.Easy: Use a slower pace and fewer operations.Medium: Mix operations at a medium pace.Hard: Use all four operations at a fast pace.">
+  const history = useClearanceRecord("continuous-total", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "result", result: () => { const entry = resultsRef.current.at(-1); return entry ? { score: entry.ok ? 1000 : 0, metrics: entry, settings: { operations: selectedOperations, intervalSeconds, operationCount } } : null; } });
+  const preflight = <GameSetupShell history={history} title="Running Total" categoryKey="mentalMath" onExit={onExit} onStart={prepareRun} rules="Tests mental updating and sustained focus. Keep a running total as each operation appears, then enter the final total. Choose any operation mix; shorter intervals make the sequence harder.Easy: Use a slower pace and fewer operations.Medium: Mix operations at a medium pace.Hard: Use all four operations at a fast pace.">
     <PickerSetting label="Pace" hint="Time between operations" options={[{ value: 3, label: "SLOW" }, { value: 2, label: "MEDIUM" }, { value: 1, label: "FAST" }]} value={intervalSeconds} onChange={setIntervalSeconds} />
     <SettingCard label="Operations"><ChoiceRow>{["+", "-", "x", "/"].map((operation) => <ChoiceButton key={operation} label={OPERATION_LABELS[operation]} selected={selectedOperations.includes(operation)} onPress={() => toggleOperation(operation)} accent={ACCENT} />)}</ChoiceRow></SettingCard>
     <PickerSetting label="Series length" options={[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((value) => ({ value, label: String(value) }))} value={operationCount} onChange={setOperationCount} />

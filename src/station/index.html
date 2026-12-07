@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Space Station</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <main class="layout">
+    <aside class="panel settings">
+      <h1>Space Station</h1>
+
+      <h2>Settings</h2>
+
+      <label class="field">
+        Planet (jump to)
+        <select id="planet"></select>
+      </label>
+      <label class="field">
+        Seed
+        <input id="seed" type="number" step="1">
+      </label>
+      <label class="check"><input id="use-seed" type="checkbox" checked> Use this seed</label>
+      <button id="reset" class="secondary">New base</button>
+      <label class="check"><input id="show-tiles" type="checkbox" checked> Show tiles</label>
+      <label class="field">
+        Lighting
+        <select id="lighting"></select>
+      </label>
+      <label class="check"><input id="bloom" type="checkbox"> Bloom</label>
+      <label class="check"><input id="particles" type="checkbox"> Floating particles</label>
+      <label class="check"><input id="clouds" type="checkbox"> Clouds</label>
+      <label class="check"><input id="aurora" type="checkbox"> Aurora</label>
+      <label class="check"><input id="tilt" type="checkbox"> Tilt-shift blur</label>
+      <label class="check"><input id="ao" type="checkbox"> Ambient occlusion</label>
+      <label class="check"><input id="sway" type="checkbox"> Camera sway</label>
+      <label class="field">
+        <span>Time of day: <b id="hour-value"></b></span>
+        <input id="hour" type="range" min="0" max="23.75" step="0.25">
+      </label>
+      <label class="field">
+        <span>Camera angle: <b id="angle-value"></b></span>
+        <input id="angle" type="range" step="1">
+      </label>
+    </aside>
+
+    <div class="stage">
+      <div class="scene-column">
+        <div id="frame" class="frame">
+          <canvas id="scene"></canvas>
+          <!-- The crew's names over the island, and the field to name one (main.js). -->
+          <div id="names" class="names"></div>
+          <input id="name-edit" class="name-edit" type="text" maxlength="15" hidden>
+          <!-- The planet's hour, and its buttons: pause the day, stop everything (main.js). -->
+          <div id="clock" class="clock">
+            <span id="clock-text" class="clock-text"></span>
+            <button id="pause-day" class="clock-button" type="button"></button>
+            <button id="stop-all" class="clock-button" type="button"></button>
+          </div>
+          <!-- Buildings picked up to be moved (main.js). -->
+          <div id="yard" class="yard" hidden></div>
+        </div>
+        <!-- The crew: look, name, role (ui/crewPanel.js). -->
+        <section id="crew" class="panel crew"></section>
+      </div>
+
+      <!-- The game: where the journey stands and what can be built (ui/journeyPanel.js). -->
+      <section id="journey" class="panel journey"></section>
+    </div>
+
+    <section id="gallery" class="panel gallery">
+      <div class="gallery-header">
+        <h2>Assets <span class="gallery-count"></span></h2>
+        <select class="gallery-pack" aria-label="Model pack">
+          <option value="">All packs</option>
+        </select>
+      </div>
+      <div class="gallery-grid"></div>
+      <div class="gallery-pager">
+        <button class="secondary gallery-prev">&lsaquo; Prev</button>
+        <span class="gallery-page"></span>
+        <button class="secondary gallery-next">Next &rsaquo;</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

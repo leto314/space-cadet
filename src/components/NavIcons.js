@@ -31,3 +31,35 @@ export function UserIcon({ color, size = 26 }) {
 export function RadarIcon({ color, size = 26 }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24"><Path {...strokeProps} stroke={color} d={HEXAGON_PATH} /><Circle {...strokeProps} stroke={color} cx="12" cy="12" r="2.75" /></Svg>;
 }
+
+// A gear with eight teeth, drawn in the same style (2 px rounded stroke on a 24 grid).
+function gearPath(teeth = 8, outer = 9.6, inner = 7.3, toothHalf = 9, baseHalf = 15) {
+  const point = (radius, degrees) => {
+    const angle = ((degrees - 90) * Math.PI) / 180;
+    return `${(12 + radius * Math.cos(angle)).toFixed(2)} ${(12 + radius * Math.sin(angle)).toFixed(2)}`;
+  };
+  const step = 360 / teeth;
+  const corners = Array.from({ length: teeth }, (_, index) => {
+    const middle = index * step;
+    return [point(inner, middle - baseHalf), point(outer, middle - toothHalf), point(outer, middle + toothHalf), point(inner, middle + baseHalf)];
+  }).flat();
+  return `M${corners.join("L")}Z`;
+}
+const GEAR_PATH = gearPath();
+
+export function GearIcon({ color, size = 24 }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24"><Path {...strokeProps} stroke={color} d={GEAR_PATH} /><Circle {...strokeProps} stroke={color} cx="12" cy="12" r="3" /></Svg>;
+}
+
+export function BackArrowIcon({ color, size = 24 }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24"><Path {...strokeProps} stroke={color} d="M19 12H5m7-7-7 7 7 7" /></Svg>;
+}
+
+export function ChevronIcon({ color, size = 18 }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24"><Path {...strokeProps} stroke={color} d="m9 6 6 6-6 6" /></Svg>;
+}
+
+// "The whole view": four corners pulled out (back to the framing after a zoom).
+export function FitIcon({ color, size = 22 }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24"><Path {...strokeProps} stroke={color} d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" /></Svg>;
+}

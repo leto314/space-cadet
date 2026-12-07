@@ -9,6 +9,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailyGrids, buildSession, CHARACTER_SETS, dailyResult, DAILY_GRIDS, DIRECTIONS, gridEntry } from "./logic";
 
 const ACCENT = SPACE_CADET.attention;
@@ -184,7 +185,8 @@ export function VisualScanGame({ onExit, daily = null }) {
   const settingsSummary = describe(activeSettings);
   const previous = daily && phase === "ready" ? results.at(-1) : null;
 
-  const preflight = <GameSetupShell title="Visual Scan" categoryKey="attention" onExit={onExit} onStart={prepareRun} rules="Tests visual scanning speed and sustained focus. Tap every character on the grid in order, as fast as you can. Each validated cell locks, and every wrong tap counts as an error. A grid scores up to 100 points, fewer the longer it takes, and each error costs a little more than the one before (a small grid forgives less).Easy: A 3 × 3 grid in forward order.Medium: A 4 × 4 grid, or reverse order.Hard: A 5 × 5 grid alternating numbers and letters.">
+  const history = useClearanceRecord("visual-scan", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => (result ? { score: result.points * 10, metrics: result, settings: settingsRef.current } : null) });
+  const preflight = <GameSetupShell history={history} title="Visual Scan" categoryKey="attention" onExit={onExit} onStart={prepareRun} rules="Tests visual scanning speed and sustained focus. Tap every character on the grid in order, as fast as you can. Each validated cell locks, and every wrong tap counts as an error. A grid scores up to 100 points, fewer the longer it takes, and each error costs a little more than the one before (a small grid forgives less).Easy: A 3 × 3 grid in forward order.Medium: A 4 × 4 grid, or reverse order.Hard: A 5 × 5 grid alternating numbers and letters.">
     <PickerSetting label="Grid size" hint={`${cellCount} cells to find`} options={[3, 4, 5].map((value) => ({ value, label: `${value} × ${value}` }))} value={gridSize} onChange={setGridSize} />
     <SettingCard label="Direction" hint={direction === "reverse" ? "Start from the highest value and count down." : "Start from 1 or A and count up."}>
       <ChoiceRow>{DIRECTIONS.map((option) => <ChoiceButton key={option.value} compact label={option.label} selected={direction === option.value} accent={ACCENT} onPress={() => setDirection(option.value)} />)}</ChoiceRow>

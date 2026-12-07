@@ -5,6 +5,7 @@
 //
 //   node scripts/run-tests.mjs games                  the games (Full Clearance / Daily Training)
 //   node scripts/run-tests.mjs missions               the daily missions (board, generator, modules, wiring)
+//   node scripts/run-tests.mjs stats                  what Home and Statistics show, and the debug histories
 //   node scripts/run-tests.mjs missions --details     with the failure messages
 //   node scripts/run-tests.mjs missions --only=layout one file only (its name without .test.mjs)
 //   node scripts/run-tests.mjs --help
@@ -23,6 +24,7 @@ const ARGS = process.argv.slice(2);
 const SUITES = {
   games: "Correctness of the games' logic (src/games/<game>/logic.js): the daily version is the same for everyone,\nits content is valid, its score stays between 0 and 1000 and moves the right way.",
   missions: "Correctness of the logic behind a daily mission: the board (layout.js), the mission of the day\n(generator.js + the spec catalogue), each module's own logic (content from the seed, spec, scoring),\nand the lines wiring the React screens to that logic.",
+  stats: "Correctness of what Home and Statistics show (stats/summary.js: cadet score, streak, week, radar,\nactivity), the day arithmetic behind it, and the debug mode's made-up histories (debug/scenarios.js).",
 };
 const OPTIONS = [
   ["--details", "print the failure message under each failing test"],
@@ -36,7 +38,7 @@ const unknown = ARGS.filter((arg) => arg !== suite && !["--details", "--no-color
 if (unknown.length) console.error(`Unknown option: ${unknown.join(" ")}\n`);
 if (suite && !SUITES[suite]) console.error(`Unknown suite "${suite}": expected ${Object.keys(SUITES).join(" or ")}\n`);
 if (unknown.length || !suite || !SUITES[suite] || ARGS.includes("--help")) {
-  console.log("Usage: node scripts/run-tests.mjs <games | missions> [options]\n");
+  console.log("Usage: node scripts/run-tests.mjs <games | missions | stats> [options]\n");
   for (const [flag, text] of OPTIONS) console.log(`  ${flag.padEnd(16)} ${text}`);
   process.exit(unknown.length || (suite && !SUITES[suite]) ? 2 : 0);
 }

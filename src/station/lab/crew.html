@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><base href="/">
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
+<style>body{margin:0;background:#222} #frame{width:900px;height:600px}</style></head>
+<body><div id="frame"><canvas id="c" width="900" height="600"></canvas></div>
+<script type="module">
+import * as THREE from 'three';
+import { setPlatform } from '/platform/index.js';
+import { createBrowserPlatform } from '/platform/browser.js';
+setPlatform(createBrowserPlatform());
+import { loadParts } from '/render/buildings.js';
+import { loadModel } from '/render/models.js';
+import { dressModel } from '/render/buildingLook.js';
+import { getLook } from '/render/planetLooks.js';
+const q = new URLSearchParams(location.search);
+const planet = q.get('planet') ?? 'terra';
+const zoom = Number(q.get('zoom') ?? 1.6);
+const elev = Number(q.get('elev') ?? 25);
+const look = getLook(planet).buildings;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(2); renderer.setSize(900, 600);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x5f7f5a);
+scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5a40, 1.6));
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.4);
+sun.position.set(-6, 12, 8); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7fae5a, roughness: 1 }));
+ground.receiveShadow = true; scene.add(ground);
+const cam = new THREE.OrthographicCamera(-1.5 * zoom, 1.5 * zoom, zoom, -zoom, 0.1, 200);
+const d = 30, e = elev * Math.PI / 180;
+cam.position.set(d * Math.cos(e) * Math.SQRT1_2, d * Math.sin(e), d * Math.cos(e) * Math.SQRT1_2);
+cam.lookAt(0, 0.5, 0);
+window.lab = { THREE, scene, cam, renderer, look, loadParts, loadModel, dressModel, render: () => renderer.render(scene, cam) };
+const mod = await loadParts([{ model: 'kaykit-space-base/basemodule_A.gltf' }], look);
+mod.position.set(q.has('nomodule') ? 99 : -1.6, 0, -1.6);
+scene.add(mod);
+const shadows = (o) => o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+shadows(mod);
+const script = q.get('script');
+if (script) await (await import(script)).default(window.lab, q);
+scene.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+ground.castShadow = false;
+window.lab.render();
+window.done = true;
+</script></body></html>

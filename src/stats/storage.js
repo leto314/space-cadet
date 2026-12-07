@@ -1,5 +1,9 @@
 // Local stats storage for the test phase (see STATS.md), on AsyncStorage (localStorage on the web). Everything
 // goes through `backend`, so moving to Supabase later changes nothing else.
+//
+// Two profiles: "real" (what the cadet actually played) and "debug" (the debug mode's sandbox, see
+// src/debug/). While the debug mode is on, everything reads and writes the sandbox; the real data is left
+// untouched and comes back when the debug mode is turned off. Screens follow changes through `subscribe`.
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -9,29 +13,55 @@ import { cadetDay, competencePoint } from "./records";
 // Until accounts exist, everything recorded on this device belongs to this test profile; records carry it so
 // they can be attached to the right account when they are uploaded.
 export const LOCAL_PLAYER = "leo314";
-const KEY = `space-cadet:stats:v1:${LOCAL_PLAYER}`;
+const PROFILES = { real: { key: `space-cadet:stats:v1:${LOCAL_PLAYER}`, player: LOCAL_PLAYER }, debug: { key: "space-cadet:stats:v1:debug", player: "debug" } };
+const PROFILE_KEY = "space-cadet:stats:profile";
 const backend = { get: (key) => AsyncStorage.getItem(key), set: (key, value) => AsyncStorage.setItem(key, value) };
 
 const empty = () => ({ sessions: [], missions: [], competences: [], cadetDays: [] });
+let profile = null;
 let cache = null;
+let loading = null;
+const listeners = new Set();
+
+// Calls `listener` after every change (a record saved, the data replaced, the profile switched). Returns the
+// unsubscribe function.
+export function subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }
+function notify() { listeners.forEach((listener) => listener()); }
 
 async function load() {
   if (cache) return cache;
-  try { cache = { ...empty(), ...JSON.parse((await backend.get(KEY)) ?? "{}") }; } catch { cache = empty(); }
-  return cache;
+  if (!loading) loading = (async () => {
+    if (!profile) profile = (await backend.get(PROFILE_KEY)) === "debug" ? "debug" : "real";
+    try { cache = { ...empty(), ...JSON.parse((await backend.get(PROFILES[profile].key)) ?? "{}") }; } catch { cache = empty(); }
+    loading = null;
+    return cache;
+  })();
+  return loading;
 }
-async function save() { await backend.set(KEY, JSON.stringify(cache)); }
+async function save() { await backend.set(PROFILES[profile].key, JSON.stringify(cache)); notify(); }
+
+// "real" or "debug".
+export async function activeProfile() { await load(); return profile; }
+export async function setProfile(next) {
+  await load();
+  if (next === profile || !PROFILES[next]) return;
+  profile = next;
+  cache = null;
+  await backend.set(PROFILE_KEY, next);
+  await load();
+  notify();
+}
 
 export async function saveSession(record) {
   const data = await load();
-  record.playerId = LOCAL_PLAYER;
+  record.playerId = PROFILES[profile].player;
   data.sessions.push(record);
   await save();
   return record;
 }
 export async function saveMission(record) {
   const data = await load();
-  record.playerId = LOCAL_PLAYER;
+  record.playerId = PROFILES[profile].player;
   data.missions.push(record);
   await save();
   return record;
@@ -91,4 +121,11 @@ export async function sessionsOf(gameKey, source = null) {
 }
 
 export async function allData() { return load(); }
-export async function clearAll() { cache = empty(); await save(); }
+export async function clearAll() { await load(); cache = empty(); await save(); }
+// Replaces the whole active profile (the debug mode's made-up histories). Refused on the real profile.
+export async function replaceAll(data) {
+  await load();
+  if (profile !== "debug") throw new Error("replaceAll only works on the debug profile");
+  cache = { ...empty(), ...data };
+  await save();
+}

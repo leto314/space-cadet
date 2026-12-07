@@ -9,6 +9,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { randomSeed } from "../../utils/random";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailyRounds, buildSession, CANVAS_HEIGHT, CANVAS_WIDTH, dailyResult, sampleTrajectory, sessionSummary } from "./logic";
 
 const ACCENT = SPACE_CADET.spatial;
@@ -68,7 +69,8 @@ export function TurnCountGame({ onExit, daily = null }) {
   function moveForward() { void triggerSelectionHaptic(); if (roundIndex + 1 >= rounds.length) { if (daily) finishDaily(); else setPhase("summary"); return; } startCurrentRound(roundIndex + 1); }
   function finishDaily() { daily.onFinish(dailyResult(results)); }
   const summary = useMemo(() => sessionSummary(results), [results]);
-  const preflight = <GameSetupShell title="Turn Count" categoryKey="spatial" onExit={onExit} onStart={prepareRun} rules="Tests route tracking and directional working memory. Follow the route and count only the turns in the requested direction. The four latest segments remain visible. Pace controls the time between turns."><PickerSetting label="Pace" hint="Seconds between turns" options={[{ value: 2, label: "SLOW" }, { value: 1.5, label: "MEDIUM" }, { value: 0.9, label: "FAST" }]} value={turnInterval} onChange={setTurnInterval} /><PickerSetting label="Trajectories" options={[3, 4, 5, 6, 7, 8, 9, 10].map((value) => ({ value, label: String(value) }))} value={roundCount} onChange={setRoundCount} /></GameSetupShell>;
+  const history = useClearanceRecord("turn-count", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => (results.length ? { score: summary.accuracy * 10, metrics: { ...summary, routes: results.length }, settings: { turnInterval, roundCount } } : null) });
+  const preflight = <GameSetupShell history={history} title="Turn Count" categoryKey="spatial" onExit={onExit} onStart={prepareRun} rules="Tests route tracking and directional working memory. Follow the route and count only the turns in the requested direction. The four latest segments remain visible. Pace controls the time between turns."><PickerSetting label="Pace" hint="Seconds between turns" options={[{ value: 2, label: "SLOW" }, { value: 1.5, label: "MEDIUM" }, { value: 0.9, label: "FAST" }]} value={turnInterval} onChange={setTurnInterval} /><PickerSetting label="Trajectories" options={[3, 4, 5, 6, 7, 8, 9, 10].map((value) => ({ value, label: String(value) }))} value={roundCount} onChange={setRoundCount} /></GameSetupShell>;
 
   return <View style={styles.container}>
     {phase === "preflight" || isReturning ? <Animated.View style={[styles.preflightLayer, isReturning && preflightStyle]}>{preflight}</Animated.View> : null}

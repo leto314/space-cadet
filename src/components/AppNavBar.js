@@ -122,7 +122,7 @@ export function AppNavBar({ progress, onSelect }) {
 }
 
 const styles = StyleSheet.create({
-  shell: { position: "absolute", left: SIDE_MARGIN, right: SIDE_MARGIN, bottom: 28 },
+  shell: { zIndex: 3, position: "absolute", left: SIDE_MARGIN, right: SIDE_MARGIN, bottom: 28 },
   pill: { height: PILL_HEIGHT, borderRadius: PILL_HEIGHT / 2 },
   barShade: { backgroundColor: "rgba(0,0,0,0.64)" },
   barShadeTop: { backgroundColor: "rgba(0,0,0,0.6)" },

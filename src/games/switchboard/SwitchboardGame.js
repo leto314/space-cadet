@@ -8,6 +8,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { applyAction, buildDailySession, buildSession, dailyResult, DAILY_PANELS, describeAction, maskToLights, moveBudget, panelEntry, shortAction, SWITCH_LABELS, wiringVisible } from "./logic";
 
 const ACCENT = SPACE_CADET.logic;
@@ -144,7 +145,8 @@ export function SwitchboardGame({ onExit, daily = null }) {
     setPanelState(0);
   }
 
-  const preflight = <GameSetupShell title="Switchboard" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests rule discovery and planning. Each switch is secretly wired to the lights: it can toggle some of them, swap two lights, shift the whole row, or copy one light onto another. Work out what every switch does, then reproduce the target pattern. Clicks are unlimited, but fewer is better. Show the wiring to skip the discovery step and focus on planning.Easy: 3 or 4 lights, 3 switches, wiring shown.Medium: 5 lights and 4 switches, wiring hidden.Hard: 6 lights and 5 switches, wiring hidden.">
+  const history = useClearanceRecord("switchboard", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => (entriesRef.current[0] ? { score: entriesRef.current[0].points * 10, metrics: entriesRef.current[0], settings: settingsRef.current } : null) });
+  const preflight = <GameSetupShell history={history} title="Switchboard" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests rule discovery and planning. Each switch is secretly wired to the lights: it can toggle some of them, swap two lights, shift the whole row, or copy one light onto another. Work out what every switch does, then reproduce the target pattern. Clicks are unlimited, but fewer is better. Show the wiring to skip the discovery step and focus on planning.Easy: 3 or 4 lights, 3 switches, wiring shown.Medium: 5 lights and 4 switches, wiring hidden.Hard: 6 lights and 5 switches, wiring hidden.">
     <PickerSetting label="Lights" hint="Number of lights on the panel" options={[3, 4, 5, 6].map((value) => ({ value, label: String(value) }))} value={lightCount} onChange={setLightCount} />
     <PickerSetting label="Switches" hint="Each switch gets a random wiring" options={[3, 4, 5].map((value) => ({ value, label: String(value) }))} value={switchCount} onChange={setSwitchCount} />
     <SettingCard label="Wiring" hint={showWiring ? "Each switch shows what it does." : "Discover what each switch does yourself."}>

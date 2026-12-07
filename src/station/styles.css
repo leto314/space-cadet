@@ -1,0 +1,262 @@
+:root {
+  --bg: #0b0714;
+  --panel: #171026;
+  --border: #2e2347;
+  --text: #ece6ff;
+  --muted: #a99cc9;
+  --accent: #8b5cf6;
+  --accent-2: #22d3ee;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+.panel {
+  width: 260px;
+  flex-shrink: 0;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.panel h1 { margin: 0 0 16px; font-size: 20px; letter-spacing: 0.08em; }
+.panel h2 { margin: 20px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.field input:read-only { opacity: 0.6; }
+.field input[type=range] { padding: 0; accent-color: var(--accent); }
+.field b { color: var(--text); }
+.field select { padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.field input { padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+
+.check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; color: var(--muted); cursor: pointer; }
+
+.buttons { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+
+button {
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent), #6d28d9);
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.12); }
+button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+.message { min-height: 20px; font-size: 13px; color: var(--accent-2); }
+
+button:disabled { opacity: 0.4; cursor: default; filter: none; }
+
+.frame {
+  flex-shrink: 0;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle at 50% 40%, #3b1d5e 0%, #140b24 60%, #07040d 100%);
+  overflow: hidden;
+}
+
+.frame canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* A long press is the game's (platform/gestures.js): no callout, no text selection. */
+.frame canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.frame { position: relative; }
+
+/* The yard bar: buildings picked up to be moved (main.js). */
+.yard {
+  position: absolute; left: 10px; right: 10px; bottom: 10px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 12px;
+  background: rgba(10, 6, 20, 0.55); backdrop-filter: blur(4px);
+  font-size: 12px; color: var(--muted, #b9b0d0); pointer-events: none;
+}
+.yard-hint { margin-right: 4px; }
+.yard.quiet { background: none; backdrop-filter: none; opacity: 0.6; justify-content: flex-end; }
+.yard-chip {
+  width: auto; flex: 0 0 auto;
+  pointer-events: auto; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer;
+}
+.yard-chip:hover { background: rgba(255, 255, 255, 0.18); }
+/* The bar's buttons on a touch screen (turn, put aside): solid, not dashed. */
+.yard-action { border-style: solid; }
+
+/* The scene and the crew box under it. */
+.scene-column { display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; }
+
+/* The crew's names over the island (main.js): small, in the planet's colour
+   (--name-color), a soft shadow to read on any ground; never in the way. */
+.names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.crew-label {
+  position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.02em; color: var(--name-color, #fff);
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.7); opacity: 0.92;
+}
+.name-edit {
+  position: absolute; transform: translate(-50%, -100%); width: 118px; padding: 3px 7px;
+  border-radius: 8px; border: 1px solid var(--name-color, #fff); background: rgba(10, 6, 20, 0.8);
+  color: #fff; font-size: 11px; outline: none;
+}
+
+/* The crew box (ui/crewPanel.js). */
+.crew { width: auto; padding: 10px 14px; }
+.crew-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.crew-head h2 { margin: 0; }
+.crew-hint { font-size: 11px; color: var(--muted); }
+.crew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.crew-card { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.crew-card:hover { border-color: var(--accent); }
+.crew-thumb { width: 34px; height: 34px; flex-shrink: 0; object-fit: contain; }
+.crew-thumb:not([src]) { visibility: hidden; }
+.crew-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.crew-name { all: unset; cursor: text; font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crew-name.unnamed { color: var(--muted); font-weight: 400; }
+.crew-role { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crew-input { width: 100%; padding: 2px 5px; border-radius: 6px; border: 1px solid var(--accent); background: var(--panel); color: var(--text); font-size: 12px; }
+.crew-delete { all: unset; cursor: pointer; padding: 0 4px; font-size: 14px; color: var(--muted); }
+.crew-delete:hover { color: #ff7a7a; }
+
+/* The clock: the planet's hour (main.js, engine/clock.js). */
+.clock {
+  position: absolute; left: 12px; top: 12px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(10, 6, 20, 0.45); backdrop-filter: blur(4px);
+  font-size: 12px; font-variant-numeric: tabular-nums; color: #fff; pointer-events: none;
+}
+.clock small { color: var(--muted, #b9b0d0); margin-left: 4px; }
+.clock { display: flex; align-items: center; gap: 6px; }
+/* Pause the day / stop everything: small round buttons in the clock. */
+.clock-button {
+  all: unset; pointer-events: auto; cursor: pointer;
+  width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: 9px; line-height: 1; color: #fff; background: rgba(255, 255, 255, 0.12);
+}
+.clock-button:hover { background: rgba(255, 255, 255, 0.25); }
+.clock-button.on { background: var(--accent, #8f6bff); }
+
+/* Asset gallery */
+.gallery { width: 480px; }
+.gallery-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.gallery-header h2 { margin: 0; }
+.gallery-count { text-transform: none; letter-spacing: 0; }
+.gallery-pack { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.gallery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; min-height: 390px; align-content: start; }
+.gallery-card { min-width: 0; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); text-align: center; }
+.gallery-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; overflow: hidden; }
+.gallery-card img:not([src]) { visibility: hidden; }
+.gallery-card figcaption { display: flex; flex-direction: column; font-size: 11px; word-break: break-all; }
+.gallery-card small { color: var(--muted); font-size: 10px; }
+.gallery-card.failed img { visibility: hidden; }
+.gallery-pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.gallery-pager button { width: auto; flex: 1; }
+.gallery-pager button:disabled { opacity: 0.4; cursor: default; }
+.gallery-page { font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+/* Scene and journey box, side by side (the game) */
+.stage { display: flex; gap: 16px; flex-shrink: 0; align-items: stretch; }
+
+/* Journey box: as tall as the scene (--frame-height, set in main.js) */
+.journey { width: 400px; height: var(--frame-height, 600px); display: flex; flex-direction: column; gap: 7px; padding: 14px 16px; overflow: hidden; }
+.journey h2 { margin: 0; }
+.journey h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+.journey-head { display: flex; align-items: center; gap: 10px; }
+/* The route: one dot per planet (past, current, to come). */
+.route { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.route li { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.route li.past { background: #6d5aa8; }
+.route li.current { background: var(--accent-2); box-shadow: 0 0 6px var(--accent-2); }
+.route-where { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.journey-note { margin: 0; font-size: 12px; color: #fbbf24; }
+.journey-note:empty { display: none; }
+/* What is special on the planet. */
+.traits { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.traits li { padding: 2px 8px; border-radius: 999px; font-size: 11px; color: #fcd9a6; background: #2a1c12; border: 1px solid #5a3d22; }
+/* Resources of the base (only those of the planet). */
+.resources { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); }
+.res { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.res i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+.res b { color: var(--text); font-size: 13px; }
+/* The crew: awake and asleep, and the button waking the next one up (ui/journeyPanel.js). */
+.crew-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.crew-line b { color: var(--text); font-size: 13px; }
+.crew-line .wake { width: auto; padding: 3px 10px; font-size: 12px; }
+.crew-line .wake.ready { border-color: var(--accent); color: var(--text); }
+.res-power i { color: #fcd34d; }
+.res-storage i { color: #7dd3fc; }
+.res-water i { color: #60a5fa; }
+.res-food i { color: #86efac; }
+.res-materials i { color: #fdba74; }
+.res-research i { color: #d8b4fe; }
+
+.goal { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+.goal-count { float: right; font-size: 11px; font-weight: 400; color: var(--muted); }
+.checklist:empty { display: none; }
+.checklist { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.checklist li { padding: 2px 7px; border-radius: 999px; font-size: 11px; color: var(--muted); border: 1px dashed var(--border); }
+.checklist li.done { color: #6ee7a8; border: 1px solid #1f6b4a; background: #0f2a1f; }
+.checklist li.done::before { content: "\2713  "; }
+.star { color: #fbbf24; font-style: normal; }
+
+/* The tree: one block per level, joined by a line on the left. */
+.levels { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; flex: 1; padding-right: 2px; }
+.level { position: relative; display: flex; flex-direction: column; gap: 5px; padding-left: 22px; }
+.level::before { content: ""; position: absolute; left: 8px; top: 20px; bottom: -8px; width: 2px; background: var(--border); }
+.level:last-child::before { display: none; }
+.level-head { display: flex; align-items: baseline; gap: 6px; margin: 0; }
+.level-num { position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--border); color: var(--text); }
+.level-name { font-weight: 700; }
+.level-state { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--muted); text-align: right; }
+.level[data-state="open"] .level-num { background: var(--accent); }
+.level[data-state="complete"] .level-num { background: #1f6b4a; }
+.level[data-state="complete"] .level-state { color: #6ee7a8; }
+.level[data-state="locked"] .level-state { color: #fbbf24; }
+.level[data-state="locked"] .build-grid { opacity: 0.6; }
+.card.upgrade { border-style: dashed; }
+.build-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-content: start; }
+.card {
+  display: flex; align-items: center; gap: 7px; padding: 4px 8px 4px 4px; text-align: left;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  font-size: 12px; line-height: 1.2; cursor: default; min-width: 0;
+}
+.card:hover { filter: none; }
+.card-thumb { width: 34px; height: 34px; flex-shrink: 0; object-fit: contain; }
+.card-thumb:not([src]) { visibility: hidden; }
+.card-text { display: flex; flex-direction: column; min-width: 0; }
+.card-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-name { font-weight: 600; }
+.card-gives { font-size: 11px; color: var(--muted); }
+.card-state { font-size: 11px; }
+.card[data-state="available"] { border-color: var(--accent); cursor: pointer; background: linear-gradient(180deg, #221638, var(--bg)); }
+.card[data-state="available"]:hover, .card[data-state="available"]:focus-visible { border-color: #c4b5fd; background: #2a1b45; outline: none; }
+.card[data-state="available"] .card-state { color: #c4b5fd; font-weight: 600; }
+.card[data-state="locked"], .card[data-state="full"], .card[data-state="moving"] { opacity: 0.55; }
+.card[data-state="moving"] .card-state { color: #fbbf77; }
+/* In flight (ui/journeyPanel.js): the base is left behind, nothing is built. */
+.journey.flying .levels, .journey.flying .crew-line { opacity: 0.45; pointer-events: none; }
+.card[data-state="locked"] .card-state, .card[data-state="full"] .card-state { color: var(--muted); }
+.card[data-state="done"] .card-state { color: #6ee7a8; }
+.card[data-state="done"] { border-color: #1f6b4a; }
+
+.journey-foot { display: flex; flex-direction: column; gap: 6px; }
+.journey .message { margin: 0; min-height: 16px; font-size: 12px; }
+.foot-buttons { display: flex; gap: 8px; }
+.clear { width: auto; flex: 0 0 auto; padding: 8px 10px; font-size: 12px; }
+.fly { flex: 1; padding: 12px; font-size: 15px; font-weight: 600; }
+.fly.ready { background: linear-gradient(90deg, #10b981, #0e9f6e); box-shadow: 0 0 18px #10b98155; }

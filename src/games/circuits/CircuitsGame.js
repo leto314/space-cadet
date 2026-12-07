@@ -10,6 +10,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailySession, buildSession, bulbsOf, circuitEntry, dailyResult, DAILY_CIRCUITS, evaluate, flipBudget, gateSetFor, range, sameBits } from "./logic";
 
 const ACCENT = SPACE_CADET.logic;
@@ -425,7 +426,8 @@ export function CircuitsGame({ onExit, daily = null }) {
   function finishDaily() { daily.onFinish(dailyResult(resultsRef.current)); }
 
   const gateHint = [...gateSetFor({ withXor, withNegated })].join(" · ");
-  const preflight = <GameSetupShell title="Circuits" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests logical reasoning. Current flows up from the switches, through the logic gates, to the bulbs. AND passes current when both inputs are on, OR when at least one is, NOT inverts its input and XOR passes when exactly one input is on. NAND, NOR and XNOR are the inverted versions of AND, OR and XOR.Easy: AND, OR and NOT, predicting the bulbs.Medium: Add XOR, or find the missing gate.Hard: All seven gates in mixed modes.">
+  const history = useClearanceRecord("circuits", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => { if (!resultsRef.current.length) return null; const outcome = dailyResult(resultsRef.current); return { score: outcome.score, metrics: outcome.metrics, settings: settingsRef.current }; } });
+  const preflight = <GameSetupShell history={history} title="Circuits" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests logical reasoning. Current flows up from the switches, through the logic gates, to the bulbs. AND passes current when both inputs are on, OR when at least one is, NOT inverts its input and XOR passes when exactly one input is on. NAND, NOR and XNOR are the inverted versions of AND, OR and XOR.Easy: AND, OR and NOT, predicting the bulbs.Medium: Add XOR, or find the missing gate.Hard: All seven gates in mixed modes.">
     <SettingCard label="Mode" hint={MODE_HINTS[mode]}>
       <ChoiceRow>{MODES.map((option) => <ChoiceButton key={option.value} compact label={option.label} selected={mode === option.value} accent={ACCENT} onPress={() => setMode(option.value)} />)}</ChoiceRow>
     </SettingCard>

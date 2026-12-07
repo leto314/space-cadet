@@ -179,14 +179,57 @@ Chaque enregistrement porte `schemaVersion` : si un format change, on sait quoi 
 - **Ensuite** : comptes + Supabase, avec les mêmes formats (une table par type d'enregistrement). La migration
   consiste à envoyer les données locales.
 - Le jour vient toujours de l'heure du serveur (minuit à Paris), jamais de l'horloge du téléphone.
+- **Deux profils** : `real` (ce que le cadet a vraiment joué) et `debug` (le bac à sable du mode debug). Le mode
+  debug lit et écrit uniquement le bac à sable ; les vraies données restent de côté.
 
 ---
 
-## 9. Prochaines étapes
+## 9. Ce que les écrans affichent (`summary.js`)
+
+Accueil et Statistiques lisent les mêmes chiffres, calculés par `statsSummary(données, jour)` (pur, testé par
+`npm run test:stats`) et tenus à jour par `useStats()` : chaque jeu quotidien ou mission terminé rafraîchit les
+écrans.
+
+| Affichage | Calcul |
+|---|---|
+| Cadet score | somme des `cadet-day` |
+| Pastilles du jour | les compétences entraînées aujourd'hui |
+| Série (streak) | jours joués d'affilée jusqu'à aujourd'hui ; un jour pas encore joué aujourd'hui ne la casse pas |
+| Semaine | lundi → dimanche, une barre par jour = points cadet du jour |
+| Radar | le score actuel de chaque compétence ; le pointillé = le score à la fin de la période précédente (fin de la semaine dernière, du mois dernier) |
+| Activité | 30 semaines, une case par jour, 4 teintes selon les points du jour |
+| Totaux | missions jouées (quotidiennes + Mission Mode), temps joué (jeux quotidiens + missions) |
+| Classements | demandent le serveur : « — » en attendant (inventés à partir des niveaux en mode debug) |
+
+Un jour « joué » = au moins un jeu quotidien ou la mission quotidienne (Full Clearance et Mission Mode ne comptent
+pas).
+
+**Full Clearance** (`useClearance.js`) : chaque partie libre est enregistrée (`session`, source `clearance`) avec
+une note 0–1000 et ses réglages, et l'écran de réglages du jeu trace les 14 dernières sur sa courbe. La note
+reprend le barème du jeu quand il s'applique à une partie libre (part de réponses justes, points par essai…) ;
+Flash Math compare les bonnes réponses par minute au rythme de la version quotidienne (12,5 / min = 1000) ;
+Cube Rotation et Running Total, une seule question par partie, donnent 0 ou 1000. Les parties libres comptent
+dans le temps joué, jamais dans le radar ni le cadet score.
+
+## 10. Mode debug (`src/debug/`)
+
+Profil → Paramètres → Mode debug (builds de développement uniquement). Il bascule sur le profil `debug` et
+permet de :
+
+- **générer un historique** (`scenarios.js`, pur et testé) : préréglages (nouveau cadet, première semaine,
+  régulier, irrégulier, champion, série perdue, profil déséquilibré) ou réglages libres (durée, série,
+  régularité, tendance, niveau par compétence, jeux et mission du jour) ; les enregistrements ont exactement le
+  format des vrais ;
+- **déplacer « aujourd'hui »** de ±N jours pour toute l'app (semaine, série, jeux et mission du jour) ;
+- **afficher des classements** inventés ;
+- **vider le bac à sable**. Les jeux joués en mode debug y sont enregistrés aussi.
+
+---
+
+## 11. Prochaines étapes
 
 1. Valider les chiffres marqués **À VALIDER**.
 2. Jeu par jeu, en commençant par Spatial Orientation : version quotidienne, nombre d'essais, palier ou
    adaptatif, grille de note 0–1000, mesures enregistrées.
 3. Barème des modules de mission.
-4. Brancher l'accueil, le radar et l'écran Stats sur les vraies données.
-5. Comptes et Supabase.
+4. Comptes et Supabase.

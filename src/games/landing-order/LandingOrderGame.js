@@ -8,6 +8,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerErrorHaptic, triggerSelectionHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailySession, buildSession, dailyResult, DAILY_SCENARIOS, isNumericQuestion } from "./logic";
 
 const ACCENT = SPACE_CADET.logic;
@@ -110,7 +111,8 @@ export function LandingOrderGame({ onExit, daily = null }) {
   }
   function finishDaily() { daily.onFinish(dailyResult(resultsRef.current)); }
 
-  const preflight = <GameSetupShell title="Landing Order" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests deductive reasoning. Each scenario gives a few clues about the order in which aircraft land, then asks a single question. Every clue is needed, and exactly one answer fits.Easy: 3 or 4 aircraft, briefing visible.Medium: 5 aircraft, briefing visible.Hard: 6 aircraft, or memorise the briefing before the question appears.">
+  const history = useClearanceRecord("landing-order", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => { if (!resultsRef.current.length) return null; const outcome = dailyResult(resultsRef.current); return { score: outcome.score, metrics: outcome.metrics, settings: settingsRef.current }; } });
+  const preflight = <GameSetupShell history={history} title="Landing Order" categoryKey="logic" onExit={onExit} onStart={prepareRun} rules="Tests deductive reasoning. Each scenario gives a few clues about the order in which aircraft land, then asks a single question. Every clue is needed, and exactly one answer fits.Easy: 3 or 4 aircraft, briefing visible.Medium: 5 aircraft, briefing visible.Hard: 6 aircraft, or memorise the briefing before the question appears.">
     <PickerSetting label="Aircraft" hint="Aircraft in each approach sequence" options={[3, 4, 5, 6].map((value) => ({ value, label: String(value) }))} value={aircraftCount} onChange={setAircraftCount} />
     <PickerSetting label="Scenarios" hint="One question per scenario" options={[3, 5, 8].map((value) => ({ value, label: String(value) }))} value={scenarioCount} onChange={setScenarioCount} />
     <SettingCard label="Briefing" hint={memorise ? "The clues disappear before the question appears." : "The clues stay on screen with the question."}>

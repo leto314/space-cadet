@@ -146,7 +146,7 @@ Six tests per module, plus two on the catalogue:
 | Whether a module is **fun or fair** | a module can be deterministic, well scored and still unreadable at 3 cm | playtesting |
 | Load and difficulty calibration | `load`, `TARGET_LOAD` and the per-module targets (e.g. "a panel every 22 s") are guesses | playtesting, then pinning the values in tests |
 | The voice budget in practice | one talking module is allowed, but two modules may still speak through `runtime.speak` | a rule on `speak` usage, or a manual check |
-| Statistics | a flown mission is now recorded (`saveMission`), but nothing feeds the Cadet Score yet (`applyDailyMission` is not called) and nothing tests `stats/` | tests on `stats/` once the Cadet Score is wired |
+| Statistics | a flown mission is recorded (`saveMission`) and the daily mission feeds the Cadet Score (`applyDailyMission`); what Home and Statistics show is tested by `npm run test:stats`, but nothing checks the storage itself (AsyncStorage) | storage tests with the Supabase backend |
 
 ## Try it: two ways to make a test fail on purpose
 

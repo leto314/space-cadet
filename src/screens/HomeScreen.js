@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
+import { GLASS_CARDS, GlassCard } from "../components/GlassCard";
 import { CARD_GLOWS, GlowCard } from "../components/GlowCard";
+import { ChevronIcon } from "../components/NavIcons";
+import { DebugBadge } from "../debug/DebugBadge";
+import { COMPETENCES } from "../stats/formulas";
+import { getPlanet } from "../station/engine/planets.js";
+import { useStationValue } from "../station/native/stationStore";
+import { useStats } from "../stats/useStats";
 import { CATEGORY_COLORS, SPACE_CADET } from "../theme/spaceCadet";
 
 const CARD_WIDTH = 320;
+// The glass cards (the default style) are lower than the classic ones: a band, emoji on the left.
+const GLASS_HEIGHT = 124;
+const GLASS_EMOJI = { size: 54, left: 20 };
 const CARD_GAP = 16;
 const CARD_INTERVAL = CARD_WIDTH + CARD_GAP;
 const REPLAY_MS = 5000;
@@ -16,78 +26,47 @@ const EMOJI_BOTTOM = 24 + EMOJI_SIZE; // original top(24) + size, kept fixed so 
 
 const trainingCards = [
   {
-    title: "Daily Training", subtitle: "Complete today's set of all 6 competencies", glow: CARD_GLOWS.training,
+    title: "Daily Training", subtitle: "Complete today's set of all 6 competencies", glow: CARD_GLOWS.training, palette: GLASS_CARDS.training,
     gif: require("../assets/gifs/Brain.gif"), still: require("../assets/gifs/Brain.png"), loopMs: 1120, loops: 2, training: true,
   },
   {
-    title: "Daily Missions", subtitle: "Test your skills under real conditions", glow: CARD_GLOWS.missions,
+    title: "Daily Missions", subtitle: "Test your skills under real conditions", glow: CARD_GLOWS.missions, palette: GLASS_CARDS.missions,
     gif: require("../assets/gifs/Rocket.gif"), still: require("../assets/gifs/Rocket.png"), loopMs: 2920, loops: 1, missions: true,
   },
   {
-    title: "Full Clearance", subtitle: "Unlimited, customisable training", glow: CARD_GLOWS.clearance,
+    title: "Full Clearance", subtitle: "Unlimited, customisable training", glow: CARD_GLOWS.clearance, palette: GLASS_CARDS.clearance,
     gif: require("../assets/gifs/Astronaut.gif"), still: require("../assets/gifs/Astronaut.png"), loopMs: 2880, loops: 1, clearance: true,
   },
 ];
 
-// Placeholder values until real scores and statistics exist. The week is built from the streak, so the two always
-// tell the same story: the last `streakDays` days (today included) were played, the day before them was not.
-const CADET_SCORE = "178,214";
-const TODAY_ORDER = ["spatial", "attention", "memory", "mentalMath", "logic", "multitasking"];
-const PLACEHOLDER = { doneToday: ["spatial", "attention", "memory"], streakDays: 4, rankingTop: 18, dayPoints: [2140, 3120, 1980, 2760, 1840, 2450, 2210] };
-const WEEK_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const BAR_MAX_HEIGHT = 84;
+// The island's room on Home (the Space Station is drawn there by App's StationLayer), as a share of the width.
+export const ISLAND_SLOT = 1.0;
+// How far the island's room reaches up under the cadet score, and the planet's name up into the room (points):
+// they are written over the island's sky (the island's view is behind the page).
+export const ISLAND_OVERLAP = { score: 56, name: 22 };
+const formatPoints = (points) => Math.round(points).toLocaleString("en-US");
 
-function placeholderWeek() {
-  const today = (new Date().getDay() + 6) % 7;
-  const streakStart = today - PLACEHOLDER.streakDays + 1;
-  return WEEK_DAYS.map((label, index) => {
-    const played = index <= today && index !== streakStart - 1;
-    return { label, today: index === today, future: index > today, points: played ? PLACEHOLDER.dayPoints[index] : 0 };
-  });
-}
-
-// One line: what is done today (one dot per competence), the current streak, the ranking.
-function TodayStrip() {
+// One line: what is done today (one dot per competence), the current streak, the ranking (needs the server:
+// a dash until then, except in debug mode).
+function TodayStrip({ summary, rankings }) {
+  const streak = summary?.streak ?? 0;
   return <View style={styles.strip}>
     <View style={styles.stripCell}>
       <Text style={styles.stripLabel}>TODAY</Text>
-      <View style={styles.dots}>{TODAY_ORDER.map((key) => {
-        const done = PLACEHOLDER.doneToday.includes(key);
+      <View style={styles.dots}>{COMPETENCES.map((key) => {
+        const done = summary?.todayDone.includes(key);
         return <View key={key} style={[styles.dot, { borderColor: CATEGORY_COLORS[key] }, done ? { backgroundColor: CATEGORY_COLORS[key], shadowColor: CATEGORY_COLORS[key], shadowOpacity: 0.65, shadowRadius: 6 } : styles.dotPending]} />;
       })}</View>
     </View>
     <View style={styles.stripDivider} />
     <View style={styles.stripCell}>
       <Text style={styles.stripLabel}>STREAK</Text>
-      <Text style={styles.stripValue}>{PLACEHOLDER.streakDays} days</Text>
+      <Text style={styles.stripValue}>{streak} {streak === 1 ? "day" : "days"}</Text>
     </View>
     <View style={styles.stripDivider} />
     <View style={styles.stripCell}>
       <Text style={styles.stripLabel}>RANKING</Text>
-      <Text style={styles.stripValue}>Top {PLACEHOLDER.rankingTop}%</Text>
-    </View>
-  </View>;
-}
-
-// The week so far: one bar per day, as tall as the points earned; a small dash for a day without training.
-function WeekChart() {
-  const week = placeholderWeek();
-  const best = Math.max(...week.map((day) => day.points), 1);
-  const total = week.reduce((sum, day) => sum + day.points, 0);
-  return <View style={styles.week}>
-    <View style={styles.weekTop}>
-      <Text style={styles.stripLabel}>THIS WEEK</Text>
-      <Text style={styles.weekTotal}>{total.toLocaleString("en-US")} <Text style={styles.weekUnit}>points</Text></Text>
-    </View>
-    <View style={styles.bars}>
-      {week.map((day, index) => <View key={index} style={styles.barColumn}>
-        <View style={styles.barTrack}>
-          {day.points
-            ? <View style={[styles.bar, { height: Math.max(10, (day.points / best) * BAR_MAX_HEIGHT) }, day.today && styles.barToday]} />
-            : <View style={[styles.barEmpty, day.future && styles.barFuture]} />}
-        </View>
-        <Text style={[styles.barLabel, day.today && styles.barLabelToday]}>{day.label}</Text>
-      </View>)}
+      <Text style={styles.stripValue}>{rankings ? `Top ${rankings.overall}%` : "—"}</Text>
     </View>
   </View>;
 }
@@ -95,13 +74,16 @@ function WeekChart() {
 // The still (first frame) is always mounted. While the card is the centred one, the animated version is mounted
 // on top and plays `loops` times, then again every REPLAY_MS (remounting is what restarts a GIF from its first
 // frame). The still is hidden only while the GIF is actually on screen; if it never loads we give up quietly.
-function CardEmoji({ card, active }) {
+// `placement`: { size, left, top } (the glass cards); by default the classic card's top-left corner.
+function CardEmoji({ card, active, placement = null }) {
   const [run, setRun] = useState(0);
   const [gifLoaded, setGifLoaded] = useState(false);
-  const size = card.emojiSize ?? EMOJI_SIZE;
+  const size = placement?.size ?? card.emojiSize ?? EMOJI_SIZE;
   // Bigger emojis keep their bottom-left corner anchored (not their top-left), so growing `size` extends
   // upward/rightward into the card's empty space instead of drifting down into the title text.
-  const imageStyle = { position: "absolute", width: size, height: size, top: EMOJI_BOTTOM - size, left: EMOJI_LEFT };
+  const imageStyle = placement
+    ? { position: "absolute", width: size, height: size, top: placement.top, left: placement.left }
+    : { position: "absolute", width: size, height: size, top: EMOJI_BOTTOM - size, left: EMOJI_LEFT };
 
   useEffect(() => {
     setGifLoaded(false);
@@ -124,6 +106,29 @@ function CardEmoji({ card, active }) {
   </View>;
 }
 
+// The glass card (default): a band with the emoji on the left, a thin divider, the title and subtitle, a chevron.
+function GlassTrainingCard({ card, onPress, index, scrollX, active }) {
+  const position = index * CARD_INTERVAL;
+  const frameStyle = useAnimatedStyle(() => {
+    const range = [position - CARD_INTERVAL, position, position + CARD_INTERVAL];
+    return { transform: [{ scale: interpolate(scrollX.value, range, [0.95, 1, 0.95], Extrapolation.CLAMP) }] };
+  });
+  return <Animated.View style={[styles.trainingCardFrame, frameStyle]}>
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [pressed && styles.pressed]}>
+      <GlassCard width={CARD_WIDTH} height={GLASS_HEIGHT} palette={card.palette} animate={active}>
+        <CardEmoji card={card} active={active} placement={{ ...GLASS_EMOJI, top: (GLASS_HEIGHT - GLASS_EMOJI.size) / 2 }} />
+        <View style={styles.glassDivider} />
+        <View style={styles.glassText}>
+          <Text style={styles.glassTitle} numberOfLines={1}>{card.title}</Text>
+          <Text style={styles.glassSubtitle} numberOfLines={2}>{card.subtitle}</Text>
+        </View>
+        <View style={styles.glassChevron}><ChevronIcon color="rgba(255,255,255,0.85)" size={20} /></View>
+      </GlassCard>
+    </Pressable>
+  </Animated.View>;
+}
+
+// The classic card (Settings → Developer → Training cards): the tall glowing card with the emoji on top.
 function TrainingCard({ card, onPress, index, scrollX, active }) {
   const position = index * CARD_INTERVAL;
   const frameStyle = useAnimatedStyle(() => {
@@ -143,7 +148,16 @@ function TrainingCard({ card, onPress, index, scrollX, active }) {
   </Animated.View>;
 }
 
-export function HomeScreen({ onOpenTraining, onOpenClearance, onOpenMissions }) {
+// `homeScroll` / `scrollRef`: the page's vertical scroll, shared with the island's layer (it follows it);
+// `onSlotLayout({ y, height })`: where the island's room is in the page; `onOpenBase`: the island or its planet
+// name was tapped.
+export function HomeScreen({ onOpenTraining, onOpenClearance, onOpenMissions, onOpenBase, homeScroll, scrollRef, onSlotLayout }) {
+  const { width } = useWindowDimensions();
+  const planet = useStationValue((s) => s.planet);
+  const slotHeight = Math.round(width * ISLAND_SLOT);
+  const onPageScroll = useAnimatedScrollHandler({ onScroll: (event) => { if (homeScroll) homeScroll.value = event.contentOffset.y; } });
+  const { summary, rankings, debug } = useStats();
+  const Card = debug.cardStyle === "classic" ? TrainingCard : GlassTrainingCard;
   const trainingScrollX = useSharedValue(0);
   const [activeCard, setActiveCard] = useState(0);
   const onTrainingScroll = useAnimatedScrollHandler({
@@ -156,37 +170,54 @@ export function HomeScreen({ onOpenTraining, onOpenClearance, onOpenMissions }) 
   useEffect(() => { trainingCards.forEach((card) => { const uri = Image.resolveAssetSource?.(card.gif)?.uri; if (uri) void Image.prefetch(uri).catch(() => {}); }); }, []);
 
   return <View style={styles.container}>
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={styles.scoreLabel}>CADET SCORE</Text>
-      <Text numberOfLines={1} style={styles.score}>{CADET_SCORE}</Text>
+    <Animated.ScrollView ref={scrollRef} scrollEnabled={false} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} scrollEventThrottle={16} onScroll={onPageScroll}>
+      <View style={styles.scoreTop}>
+        <Text style={styles.scoreLabel}>CADET SCORE</Text>
+        {debug.enabled && summary ? <DebugBadge todayKey={summary.todayKey} /> : null}
+      </View>
+      <Text numberOfLines={1} style={styles.score}>{formatPoints(summary?.cadetScore ?? 0)}</Text>
+
+      <View style={{ height: slotHeight, marginTop: -ISLAND_OVERLAP.score }} onLayout={(event) => onSlotLayout?.({ y: event.nativeEvent.layout.y, height: slotHeight })} />
+      <Pressable onPress={onOpenBase} hitSlop={10} style={[styles.planetName, { marginTop: -ISLAND_OVERLAP.name }]}>
+        <Text style={styles.planetText}>{planet ? getPlanet(planet).name.toUpperCase() : " "}</Text>
+      </Pressable>
 
       <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} directionalLockEnabled decelerationRate="fast" disableIntervalMomentum snapToInterval={CARD_INTERVAL} snapToAlignment="start" style={styles.trainingScroll} contentContainerStyle={styles.trainingRow} scrollEventThrottle={16} onScroll={onTrainingScroll}>
-        {trainingCards.map((card, index) => <TrainingCard key={card.title} card={card} index={index} scrollX={trainingScrollX} active={index === activeCard} onPress={card.training ? onOpenTraining : card.clearance ? onOpenClearance : card.missions ? onOpenMissions : undefined} />)}
+        {trainingCards.map((card, index) => <Card key={card.title} card={card} index={index} scrollX={trainingScrollX} active={index === activeCard} onPress={card.training ? onOpenTraining : card.clearance ? onOpenClearance : card.missions ? onOpenMissions : undefined} />)}
       </Animated.ScrollView>
 
-      <TodayStrip />
-      <WeekChart />
-    </ScrollView>
+      <TodayStrip summary={summary} rankings={rankings} />
+    </Animated.ScrollView>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: SPACE_CADET.black },
-  content: { paddingTop: 50, paddingBottom: 160 },
+  // (See-through: the island's view is behind the page, StationLayer.)
+  container: { flex: 1 },
+  content: { paddingTop: 30, paddingBottom: 160 },
+  planetName: { alignSelf: "center", paddingHorizontal: 12, paddingVertical: 2 },
+  planetText: { color: "rgba(255,255,255,0.78)", fontFamily: "Gontserrat-Light", fontSize: 13, letterSpacing: 7 },
+  scoreTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 24 },
   scoreLabel: { paddingHorizontal: 26, color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-Regular", fontSize: 12, letterSpacing: 2.1, marginBottom: 0 },
   // lineHeight is Nunito's natural line box (ascent 1.011em + descent 0.353em) so iOS never clips the digits.
-  score: { paddingHorizontal: 24, color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 80, lineHeight: 108, letterSpacing: -2 },
-  trainingScroll: { marginTop: 36 },
-  trainingRow: { paddingLeft: 20, paddingRight: 20 },
+  score: { paddingHorizontal: 24, color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 52, lineHeight: 71, letterSpacing: -1 },
+  // (Room above and below the cards for the glass cards' glow, which reaches outside them.)
+  trainingScroll: { marginTop: 6 },
+  trainingRow: { paddingLeft: 20, paddingRight: 20, paddingVertical: 16 },
   trainingCardFrame: { width: CARD_WIDTH, marginRight: CARD_GAP },
   trainingPressable: {},
   trainingCard: {},
   trainingEmoji: { ...StyleSheet.absoluteFill },
   emojiHidden: { opacity: 0 },
   trainingText: { position: "absolute", left: 28, right: 28, bottom: 26 },
+  glassDivider: { position: "absolute", left: GLASS_EMOJI.left + GLASS_EMOJI.size + 16, top: GLASS_HEIGHT * 0.26, bottom: GLASS_HEIGHT * 0.26, width: StyleSheet.hairlineWidth, backgroundColor: "rgba(255,255,255,0.22)" },
+  glassText: { position: "absolute", left: GLASS_EMOJI.left + GLASS_EMOJI.size + 32, right: 44, top: 0, bottom: 0, justifyContent: "center" },
+  glassTitle: { color: SPACE_CADET.white, fontFamily: "Nunito-Light", fontSize: 25 },
+  glassSubtitle: { color: "rgba(255,255,255,0.62)", fontFamily: "Nunito-Light", fontSize: 13.5, lineHeight: 18, marginTop: 3 },
+  glassChevron: { position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" },
   trainingTitle: { color: SPACE_CADET.white, fontFamily: "Nunito-Light", fontSize: 30 },
   trainingSubtitle: { color: "rgba(255,255,255,0.62)", fontFamily: "Nunito-Light", fontSize: 16, marginTop: 4 },
-  strip: { flexDirection: "row", alignItems: "stretch", paddingHorizontal: 24, marginTop: 44 },
+  strip: { flexDirection: "row", alignItems: "stretch", paddingHorizontal: 24, marginTop: 28 },
   stripCell: { flex: 1 },
   stripDivider: { width: StyleSheet.hairlineWidth, backgroundColor: SPACE_CADET.borderDefault, marginHorizontal: 16 },
   stripLabel: { color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-Regular", fontSize: 10, letterSpacing: 1.8 },
@@ -194,18 +225,5 @@ const styles = StyleSheet.create({
   dots: { flexDirection: "row", gap: 6, marginTop: 15, marginBottom: 5 },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0 },
   dotPending: { opacity: 0.45 },
-  week: { paddingHorizontal: 24, marginTop: 40 },
-  weekTop: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
-  weekTotal: { color: SPACE_CADET.white, fontFamily: "Nunito-ExtraLight", fontSize: 15 },
-  weekUnit: { color: SPACE_CADET.textSecondary, fontFamily: "Gontserrat-Regular", fontSize: 13 },
-  bars: { flexDirection: "row", justifyContent: "space-between", marginTop: 22 },
-  barColumn: { flex: 1, alignItems: "center" },
-  barTrack: { height: BAR_MAX_HEIGHT, justifyContent: "flex-end", alignItems: "center" },
-  bar: { width: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.34)" },
-  barToday: { backgroundColor: SPACE_CADET.white, shadowColor: SPACE_CADET.white, shadowOpacity: 0.7, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
-  barEmpty: { width: 9, height: 2, borderRadius: 1, backgroundColor: "rgba(255,255,255,0.3)" },
-  barFuture: { backgroundColor: "rgba(255,255,255,0.12)" },
-  barLabel: { color: SPACE_CADET.textTertiary, fontFamily: "Gontserrat-Regular", fontSize: 10, letterSpacing: 1, marginTop: 12 },
-  barLabelToday: { color: SPACE_CADET.white, fontFamily: "Gontserrat-SemiBold" },
   pressed: { transform: [{ scale: 0.97 }] },
 });

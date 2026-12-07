@@ -1,0 +1,17 @@
+{
+  "name": "space-station",
+  "version": "0.1.0",
+  "description": "Isometric floating-island space base built with three.js",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node tests/run.js",
+    "assets": "node scripts/update-asset-manifest.js",
+    "test:platform": "node tests/run.js platform"
+  },
+  "engines": {
+    "node": ">=18.19"
+  }
+}

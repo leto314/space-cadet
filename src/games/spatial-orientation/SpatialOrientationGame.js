@@ -5,6 +5,7 @@ import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming
 
 import { CubeRenderer } from "./CubeRenderer";
 import { CubeNetRenderer } from "./CubeNetRenderer";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildRotationMatrix, buildRun, DIFFICULTY_OPTIONS, easeInOut, getAnswerLabel, getTrackedFacePosition, getVoiceLabel, identityMatrix, multiplyMatrices, rotateOrientation, snapMatrix, START_ORIENTATION } from "./logic";
 import { endVoiceSession, say, startVoiceSession, stopSpeaking } from "../../utils/voice";
 import { triggerSelectionHaptic } from "../../utils/haptics";
@@ -326,8 +327,9 @@ export function SpatialOrientationGame({ onExit }) {
     setPhase("result");
   }
 
+  const history = useClearanceRecord("spatial-orientation", { idle: phase === "difficulty" || phase === "preview", done: phase === "result", result: () => (result ? { score: result.isCorrect ? 1000 : 0, metrics: { correct: result.isCorrect ? 1 : 0 }, settings: { difficulty: selectedDifficulty.key, moveCount } } : null) });
   const preflightScreen = (
-    <GameSetupShell title="Cube Rotation" categoryKey="spatial" onExit={onExit} onStart={startMission} rules="Tests spatial tracking. Follow the marked face as the cube rotates, then identify its final position. Easy: the cube stays visible at a steady pace. Medium: visible rotations move quickly with audio cues. Hard: directions are hidden and delivered at a fast pace.">
+    <GameSetupShell history={history} title="Cube Rotation" categoryKey="spatial" onExit={onExit} onStart={startMission} rules="Tests spatial tracking. Follow the marked face as the cube rotates, then identify its final position. Easy: the cube stays visible at a steady pace. Medium: visible rotations move quickly with audio cues. Hard: directions are hidden and delivered at a fast pace.">
       <PickerSetting label="Difficulty" options={DIFFICULTY_OPTIONS.map((option, index) => ({ value: option, label: ["EASY", "MEDIUM", "HARD"][index] }))} value={selectedDifficulty} onChange={setSelectedDifficulty} />
       <PickerSetting label="Moves" options={Array.from({ length: 12 }, (_, index) => ({ value: index + 4, label: String(index + 4) }))} value={moveCount} onChange={setMoveCount} />
     </GameSetupShell>

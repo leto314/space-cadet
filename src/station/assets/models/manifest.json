@@ -1,0 +1,489 @@
+{
+  "models": [
+    {
+      "pack": "kaykit-space-base",
+      "name": "basemodule_A",
+      "path": "kaykit-space-base/basemodule_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "basemodule_B",
+      "path": "kaykit-space-base/basemodule_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "basemodule_C",
+      "path": "kaykit-space-base/basemodule_C.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "basemodule_D",
+      "path": "kaykit-space-base/basemodule_D.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "basemodule_E",
+      "path": "kaykit-space-base/basemodule_E.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "basemodule_garage",
+      "path": "kaykit-space-base/basemodule_garage.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargo_A",
+      "path": "kaykit-space-base/cargo_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargo_A_packed",
+      "path": "kaykit-space-base/cargo_A_packed.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargo_A_stacked",
+      "path": "kaykit-space-base/cargo_A_stacked.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargo_B",
+      "path": "kaykit-space-base/cargo_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargo_B_packed",
+      "path": "kaykit-space-base/cargo_B_packed.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargo_B_stacked",
+      "path": "kaykit-space-base/cargo_B_stacked.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargodepot_A",
+      "path": "kaykit-space-base/cargodepot_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargodepot_B",
+      "path": "kaykit-space-base/cargodepot_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "cargodepot_C",
+      "path": "kaykit-space-base/cargodepot_C.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "containers_A",
+      "path": "kaykit-space-base/containers_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "containers_B",
+      "path": "kaykit-space-base/containers_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "containers_C",
+      "path": "kaykit-space-base/containers_C.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "containers_D",
+      "path": "kaykit-space-base/containers_D.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "dome",
+      "path": "kaykit-space-base/dome.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "drill_structure",
+      "path": "kaykit-space-base/drill_structure.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "dropship",
+      "path": "kaykit-space-base/dropship.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "dropship_packed",
+      "path": "kaykit-space-base/dropship_packed.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "eco_module",
+      "path": "kaykit-space-base/eco_module.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "lander_A",
+      "path": "kaykit-space-base/lander_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "lander_B",
+      "path": "kaykit-space-base/lander_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "lander_base",
+      "path": "kaykit-space-base/lander_base.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "landingpad_large",
+      "path": "kaykit-space-base/landingpad_large.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "landingpad_small",
+      "path": "kaykit-space-base/landingpad_small.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "lights",
+      "path": "kaykit-space-base/lights.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "mobile_base_cargo",
+      "path": "kaykit-space-base/mobile_base_cargo.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "mobile_base_carriage",
+      "path": "kaykit-space-base/mobile_base_carriage.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "mobile_base_command",
+      "path": "kaykit-space-base/mobile_base_command.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "mobile_base_frame",
+      "path": "kaykit-space-base/mobile_base_frame.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "rock_A",
+      "path": "kaykit-space-base/rock_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "rock_B",
+      "path": "kaykit-space-base/rock_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "rocks_A",
+      "path": "kaykit-space-base/rocks_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "rocks_B",
+      "path": "kaykit-space-base/rocks_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "roofmodule_base",
+      "path": "kaykit-space-base/roofmodule_base.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "roofmodule_cargo_A",
+      "path": "kaykit-space-base/roofmodule_cargo_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "roofmodule_cargo_B",
+      "path": "kaykit-space-base/roofmodule_cargo_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "roofmodule_cargo_C",
+      "path": "kaykit-space-base/roofmodule_cargo_C.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "roofmodule_solarpanels",
+      "path": "kaykit-space-base/roofmodule_solarpanels.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "solarpanel",
+      "path": "kaykit-space-base/solarpanel.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "space_farm_large",
+      "path": "kaykit-space-base/space_farm_large.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "space_farm_large_sprinkler",
+      "path": "kaykit-space-base/space_farm_large_sprinkler.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "space_farm_small",
+      "path": "kaykit-space-base/space_farm_small.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "spacetruck",
+      "path": "kaykit-space-base/spacetruck.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "spacetruck_large",
+      "path": "kaykit-space-base/spacetruck_large.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "spacetruck_trailer",
+      "path": "kaykit-space-base/spacetruck_trailer.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "structure_low",
+      "path": "kaykit-space-base/structure_low.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "structure_tall",
+      "path": "kaykit-space-base/structure_tall.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_low",
+      "path": "kaykit-space-base/terrain_low.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_low_curved",
+      "path": "kaykit-space-base/terrain_low_curved.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_mining",
+      "path": "kaykit-space-base/terrain_mining.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_slope",
+      "path": "kaykit-space-base/terrain_slope.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_slope_inner_corner",
+      "path": "kaykit-space-base/terrain_slope_inner_corner.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_slope_outer_corner",
+      "path": "kaykit-space-base/terrain_slope_outer_corner.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_tall",
+      "path": "kaykit-space-base/terrain_tall.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "terrain_tall_curved",
+      "path": "kaykit-space-base/terrain_tall_curved.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "tunnel_diagonal_long_A",
+      "path": "kaykit-space-base/tunnel_diagonal_long_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "tunnel_diagonal_long_B",
+      "path": "kaykit-space-base/tunnel_diagonal_long_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "tunnel_diagonal_short_A",
+      "path": "kaykit-space-base/tunnel_diagonal_short_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "tunnel_diagonal_short_B",
+      "path": "kaykit-space-base/tunnel_diagonal_short_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "tunnel_straight_A",
+      "path": "kaykit-space-base/tunnel_straight_A.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "tunnel_straight_B",
+      "path": "kaykit-space-base/tunnel_straight_B.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "water_storage",
+      "path": "kaykit-space-base/water_storage.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "windturbine_low",
+      "path": "kaykit-space-base/windturbine_low.gltf"
+    },
+    {
+      "pack": "kaykit-space-base",
+      "name": "windturbine_tall",
+      "path": "kaykit-space-base/windturbine_tall.gltf"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "astronautA",
+      "path": "kenney-space-kit/astronautA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "astronautB",
+      "path": "kenney-space-kit/astronautB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "crater",
+      "path": "kenney-space-kit/crater.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "craterLarge",
+      "path": "kenney-space-kit/craterLarge.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "hangar_roundGlass",
+      "path": "kenney-space-kit/hangar_roundGlass.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "machine_generator",
+      "path": "kenney-space-kit/machine_generator.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "machine_wireless",
+      "path": "kenney-space-kit/machine_wireless.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "meteor_half",
+      "path": "kenney-space-kit/meteor_half.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rock",
+      "path": "kenney-space-kit/rock.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rock_crystals",
+      "path": "kenney-space-kit/rock_crystals.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rock_crystalsLargeA",
+      "path": "kenney-space-kit/rock_crystalsLargeA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rock_largeA",
+      "path": "kenney-space-kit/rock_largeA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rock_largeB",
+      "path": "kenney-space-kit/rock_largeB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_baseA",
+      "path": "kenney-space-kit/rocket_baseA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_baseB",
+      "path": "kenney-space-kit/rocket_baseB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_finsA",
+      "path": "kenney-space-kit/rocket_finsA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_finsB",
+      "path": "kenney-space-kit/rocket_finsB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_fuelA",
+      "path": "kenney-space-kit/rocket_fuelA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_fuelB",
+      "path": "kenney-space-kit/rocket_fuelB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_sidesA",
+      "path": "kenney-space-kit/rocket_sidesA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_sidesB",
+      "path": "kenney-space-kit/rocket_sidesB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_topA",
+      "path": "kenney-space-kit/rocket_topA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocket_topB",
+      "path": "kenney-space-kit/rocket_topB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocks_smallA",
+      "path": "kenney-space-kit/rocks_smallA.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rocks_smallB",
+      "path": "kenney-space-kit/rocks_smallB.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "rover",
+      "path": "kenney-space-kit/rover.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "satelliteDish",
+      "path": "kenney-space-kit/satelliteDish.glb"
+    },
+    {
+      "pack": "kenney-space-kit",
+      "name": "satelliteDish_large",
+      "path": "kenney-space-kit/satelliteDish_large.glb"
+    }
+  ]
+}

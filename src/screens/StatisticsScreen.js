@@ -4,6 +4,9 @@ import { BlurMask, Canvas, Circle, DashPathEffect, Group, Path, SweepGradient, v
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import { RadarGlow } from "../components/RadarGlow";
+import { WeekChart } from "../components/WeekChart";
+import { ACTIVITY_WEEKS, formatPlayed } from "../stats/summary";
+import { useStats } from "../stats/useStats";
 import { CATEGORY_COLORS, SPACE_CADET } from "../theme/spaceCadet";
 import { triggerSelectionHaptic } from "../utils/haptics";
 
@@ -19,21 +22,18 @@ const SHORT_LABELS = { spatial: "Spatial", logic: "Logic", memory: "Memory", mul
 const LIVE_RADAR = true;
 const RINGS = [0.25, 0.5, 0.75, 1];
 
-// Placeholder data until the statistics system exists. Competence scores run from 0 to 1000 and come from the
-// daily training only. `previous` is the period before (none for "all time").
+// Competence scores run from 0 to 1000 and come from the daily training only (stats/summary.js). Each period
+// shows the current level against where it stood when the period before ended ("all time" has nothing before).
 const PERIODS = [
-  { key: "week", label: "Week", now: "This week", before: "Last week", current: [412, 760, 835, 548, 655, 590], previous: [455, 690, 800, 470, 700, 540] },
-  { key: "month", label: "Month", now: "This month", before: "Last month", current: [440, 720, 790, 520, 640, 610], previous: [380, 650, 760, 560, 585, 500] },
-  { key: "all", label: "All time", now: "All time", before: null, current: [470, 680, 745, 505, 610, 560], previous: null },
+  { key: "week", label: "Week", now: "This week", before: "Last week" },
+  { key: "month", label: "Month", now: "This month", before: "Last month" },
+  { key: "all", label: "All time", now: "All time", before: null },
 ];
-const TOTALS = [{ label: "MISSIONS", value: "27" }, { label: "PLAYED", value: "18 h 40" }, { label: "STREAK", value: "4 days" }, { label: "CADET SCORE", value: "178,214" }];
-const RANKINGS = { spatial: 68, logic: 20, memory: 12, multitasking: 50, attention: 35, mentalMath: 41 };
+const ZERO = AXES.map(() => 0);
 const ACTIVITY_CELL = 13;
 const ACTIVITY_GAP = 4;
-const MAX_ACTIVITY_WEEKS = 30;
-// Seven rows (Monday to Sunday), one column per week (as many as fit the screen), 0 (nothing) to 4 (a lot); fixed so the placeholder never flickers.
-const ACTIVITY = Array.from({ length: MAX_ACTIVITY_WEEKS * 7 }, (_, index) => { const value = Math.abs(Math.sin(index * 12.9898 + 4.1) * 43758.5453) % 1; return value < 0.28 ? 0 : value < 0.5 ? 1 : value < 0.72 ? 2 : value < 0.9 ? 3 : 4; });
 const ACTIVITY_ALPHA = [0.06, 0.2, 0.4, 0.68, 1];
+const formatPoints = (points) => Math.round(points).toLocaleString("en-US");
 
 const axisAngle = (index) => -Math.PI / 2 + (index * Math.PI * 2) / AXES.length;
 function polygonPath(values, centerX, centerY, radius) {
@@ -121,11 +121,21 @@ function PageDot({ index, scrollX, width }) {
 // `active`: whether this page is the one on screen (the live radar only animates then).
 export function StatisticsScreen({ active = true }) {
   const { width } = useWindowDimensions();
+  const { summary, rankings } = useStats();
   const [periodKey, setPeriodKey] = useState("week");
-  const period = PERIODS.find((entry) => entry.key === periodKey);
+  const periodInfo = PERIODS.find((entry) => entry.key === periodKey);
+  const scores = summary?.radar[periodKey];
+  const toAxes = (radar) => (radar ? AXES.map((key) => radar[key]) : null);
+  const period = { ...periodInfo, current: toAxes(scores?.current) ?? ZERO, previous: toAxes(scores?.previous), before: scores?.previous ? periodInfo.before : null };
+  const totals = [
+    { label: "MISSIONS", value: String(summary?.totals.missions ?? 0) },
+    { label: "PLAYED", value: formatPlayed(summary?.totals.playedMs ?? 0) },
+    { label: "STREAK", value: `${summary?.streak ?? 0} ${summary?.streak === 1 ? "day" : "days"}` },
+    { label: "CADET SCORE", value: formatPoints(summary?.cadetScore ?? 0) },
+  ];
   const scrollX = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => { scrollX.value = event.contentOffset.x; });
-  const weeks = Math.min(MAX_ACTIVITY_WEEKS, Math.floor((width - 48 + ACTIVITY_GAP) / (ACTIVITY_CELL + ACTIVITY_GAP)));
+  const weeks = Math.min(ACTIVITY_WEEKS, Math.floor((width - 48 + ACTIVITY_GAP) / (ACTIVITY_CELL + ACTIVITY_GAP)));
 
   return <View style={styles.container}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -147,14 +157,14 @@ export function StatisticsScreen({ active = true }) {
 
       <Animated.ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll} style={styles.pager}>
         <View style={[styles.page, { width }]}>
-          <View style={styles.tiles}>{TOTALS.map((entry) => <View key={entry.label} style={styles.tile}>
+          <View style={styles.tiles}>{totals.map((entry) => <View key={entry.label} style={styles.tile}>
             <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{entry.value}</Text>
             <Text style={styles.tileLabel}>{entry.label}</Text>
           </View>)}</View>
         </View>
         <View style={[styles.page, { width }]}>
           <View style={styles.tiles}>{AXES.map((key) => <View key={key} style={[styles.tile, styles.tileThird]}>
-            <Text style={[styles.tileValue, styles.tileValueSmall]} numberOfLines={1} adjustsFontSizeToFit>Top {RANKINGS[key]}%</Text>
+            <Text style={[styles.tileValue, styles.tileValueSmall]} numberOfLines={1} adjustsFontSizeToFit>{rankings ? `Top ${rankings[key]}%` : "—"}</Text>
             <View style={styles.rankLabel}><View style={[styles.rankDot, { backgroundColor: CATEGORY_COLORS[key] }]} /><Text style={[styles.tileLabel, styles.rankText, { color: CATEGORY_COLORS[key] }]} numberOfLines={1}>{SHORT_LABELS[key].toUpperCase()}</Text></View>
           </View>)}</View>
         </View>
@@ -162,12 +172,13 @@ export function StatisticsScreen({ active = true }) {
           <View style={styles.activityTop}><Text style={styles.activityTitle}>Activity</Text><Text style={styles.activityRange}>Last {weeks} weeks</Text></View>
           <View style={styles.activityGrid}>
             {Array.from({ length: 7 }, (_, row) => <View key={row} style={styles.activityRow}>
-              {Array.from({ length: weeks }, (__, week) => <View key={week} style={{ width: ACTIVITY_CELL, height: ACTIVITY_CELL, borderRadius: 4, backgroundColor: `rgba(255,255,255,${ACTIVITY_ALPHA[ACTIVITY[week * 7 + row]]})` }} />)}
+              {(summary?.activity ?? []).slice(-weeks).map((column, week) => <View key={week} style={{ width: ACTIVITY_CELL, height: ACTIVITY_CELL, borderRadius: 4, backgroundColor: column[row] < 0 ? "transparent" : `rgba(255,255,255,${ACTIVITY_ALPHA[column[row]]})` }} />)}
             </View>)}
           </View>
         </View>
       </Animated.ScrollView>
       <View style={styles.pageDots}>{[0, 1, 2].map((index) => <PageDot key={index} index={index} scrollX={scrollX} width={width} />)}</View>
+      <WeekChart summary={summary} />
     </ScrollView>
   </View>;
 }

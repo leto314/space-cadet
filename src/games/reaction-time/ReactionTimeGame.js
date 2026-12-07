@@ -8,6 +8,7 @@ import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
 import { triggerSelectionHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { AFTER_FAULT_MS, AFTER_HIT_MS, buildDailyRounds, buildSession, dailyResult, DAILY_LEVELS, DIFFICULTY_OPTIONS, GREEN_LIMIT_MS, levelOf, RED_VISIBLE_MS, roundPoints, summarise } from "./logic";
 
 const SIGNAL_GREEN = "#34D399";
@@ -193,8 +194,10 @@ export function ReactionTimeGame({ onExit, daily = null }) {
     endRound(null);
   }
 
+  const history = useClearanceRecord("reaction-time", { enabled: !daily, idle: phase === "difficulty" || phase === "ready", done: phase === "summary", result: () => (summary && summary.maxScore ? { score: (summary.score / summary.maxScore) * 1000, metrics: summary, settings: { level: selectedDifficulty.key, roundCount } } : null) });
   const preflightScreen = (
     <GameSetupShell
+      history={history}
       title="Reaction Time"
       categoryKey="attention"
       onExit={onExit}

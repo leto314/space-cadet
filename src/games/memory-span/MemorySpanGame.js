@@ -10,6 +10,7 @@ import { ensureAudioReady } from "../../utils/audio";
 import { endVoiceSession, speak, startVoiceSession, stopSpeaking } from "../../utils/voice";
 import { triggerSelectionHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { buildDailyLadder, buildRound, computeResult, DAILY_LADDER, DIFFICULTY_OPTIONS, dailyResult, directionLabel, sequencePoints } from "./logic";
 
 const MEMORY_ACCENT = SPACE_CADET.memory;
@@ -121,7 +122,8 @@ export function MemorySpanGame({ onExit, daily = null }) {
   const readyHelper = daily
     ? `${config.showCharacters ? "Digits on screen and spoken" : "Letters and digits, spoken only"} · ${length} characters · ${config.revealDirectionEarly ? `recall ${directionLabel(direction).toLowerCase()}` : "direction revealed at recall"}`
     : config.revealDirectionEarly ? `Recall the sequence ${directionLabel(direction).toLowerCase()}.` : "The recall direction will be revealed at the end.";
-  const preflightScreen = <GameSetupShell title="Memory Sequences" categoryKey="memory" onExit={onExit} onStart={() => startMission(() => resetRun(selectedDifficulty, sequenceLength))} rules="Tests immediate sequence recall. Memorize the sequence, then enter it in the requested order. Easy: visible digits and direction shown early. Medium: visible digits with a direction revealed only at recall. Hard: audio-only NATO-style letters and digits."><PickerSetting label="Difficulty" options={DIFFICULTY_OPTIONS.map((option) => ({ value: option, label: option.label }))} value={selectedDifficulty} onChange={setSelectedDifficulty} /><PickerSetting label="Sequence length" options={Array.from({ length: 9 }, (_, index) => ({ value: index + 2, label: String(index + 2) }))} value={sequenceLength} onChange={setSequenceLength} /></GameSetupShell>;
+  const history = useClearanceRecord("memory-span", { enabled: !daily, idle: phase === "difficulty" || phase === "ready", done: phase === "result", result: () => (result ? { score: result.accuracy * 10, metrics: { accuracy: result.accuracy, correctPositions: result.correctPositions, total: result.total, wrongDirection: Boolean(result.wrongDirection) }, settings: { difficulty: selectedDifficulty.key, sequenceLength } } : null) });
+  const preflightScreen = <GameSetupShell history={history} title="Memory Sequences" categoryKey="memory" onExit={onExit} onStart={() => startMission(() => resetRun(selectedDifficulty, sequenceLength))} rules="Tests immediate sequence recall. Memorize the sequence, then enter it in the requested order. Easy: visible digits and direction shown early. Medium: visible digits with a direction revealed only at recall. Hard: audio-only NATO-style letters and digits."><PickerSetting label="Difficulty" options={DIFFICULTY_OPTIONS.map((option) => ({ value: option, label: option.label }))} value={selectedDifficulty} onChange={setSelectedDifficulty} /><PickerSetting label="Sequence length" options={Array.from({ length: 9 }, (_, index) => ({ value: index + 2, label: String(index + 2) }))} value={sequenceLength} onChange={setSequenceLength} /></GameSetupShell>;
   return <View style={styles.container}>
     {phase === "difficulty" || isReturning ? <Animated.View style={[styles.preflightLayer, isReturning && preflightStyle]}>{preflightScreen}</Animated.View> : null}
     {phase !== "difficulty" ? <Animated.View pointerEvents={isReturning ? "none" : "auto"} style={[styles.missionScreen, !daily && missionStyle]}>

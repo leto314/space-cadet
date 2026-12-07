@@ -32,9 +32,15 @@ A cognitive training app for future pilots and astronauts. Six competences, trai
   day from the date with a memory of the days before (the systems rotate, every competence comes back within
   three days), Short (2–3 min) or Regular (5–6 min), with systems introduced one by one.
 - **Full Clearance** — every game with free settings, plus **Mission Mode** (fly an archive mission or compose one
-  from any modules).
+  from any modules). Every free session is recorded with a 0–1000 score, and each game's setup screen draws the
+  last ones on its performance curve (`src/stats/useClearance.js`).
 - **Statistics** — a live radar of the six competences (shader-rendered), period comparison, totals, rankings and
-  an activity grid.
+  an activity grid. Home and Statistics show the real recorded data (stored on the phone for now) and update as
+  soon as a daily game or the daily mission is finished; rankings need the server and show a dash until then.
+- **Profile** — empty for now, apart from the **Settings** button (top right). In development builds, Settings →
+  **Debug mode** switches to a sandbox profile to fake histories (presets or custom: length, streak, regularity,
+  trend, level per competence, today's games), move "today" to another day and show made-up rankings. The real
+  statistics are kept aside and come back when it is turned off.
 
 ### Games (Full Clearance)
 
@@ -109,19 +115,22 @@ speak their instructions.
 ```
 App.js                    root: fonts, the three swipeable pages (Statistics, Home, Profile), overlays
 src/
-  screens/                Home, Statistics, the Full Clearance / Daily Training sheet
+  screens/                Home, Statistics, Profile and Settings, the Full Clearance / Daily Training sheet
   games/<game>/           one folder per game: logic.js (pure logic) + the screens (Full Clearance, daily)
   daily/                  daily training: game registry, rotation, test screen with history
   missions/               mission flight screen, Daily Mission sheet, Mission Mode, layout, generator
     modules/              the mission modules
-  stats/                  statistics formulas, record formats, local storage — see STATS.md
+  stats/                  statistics formulas, record formats, local storage, what the screens show — see STATS.md
+  debug/                  the debug mode: sandbox settings, made-up histories, its Settings page
+  station/                the Space Station (three.js floating-island base), moved in from its own project: its
+                          game and 3D view unchanged, plus native/ to run them in the app — see its README
   components/             shared UI: setup shell, nav bar, glow cards, radar and chart shaders
   theme/spaceCadet.js     design tokens: colours, competence palette, labels
   utils/                  seeded randomness, trusted server time, voice, audio, haptics
   hooks/, data/           screen transitions, the exercise list
   assets/                 fonts, animated icons, logo, sounds
-scripts/                  checks runnable with plain Node (no install): the two separation checks, games/ and
-                          missions/ logic tests
+scripts/                  checks runnable with plain Node (no install): the two separation checks, games/,
+                          missions/ and stats/ logic tests
 ```
 
 ## Key ideas

@@ -11,6 +11,7 @@ import { ensureAudioReady } from "../../utils/audio";
 import { endVoiceSession, say, startVoiceSession, stopSpeaking } from "../../utils/voice";
 import { triggerSelectionHaptic } from "../../utils/haptics";
 import { randomSeed } from "../../utils/random";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { AFTER_ANSWER_MS, AFTER_MISS_MS, audioResponseTime, buildDailyTrials, buildSession, COLORS, CUE_MS, dailyResult, DAILY_LEVELS, DIFFICULTY_OPTIONS, levelOf, LIMIT_MS, STANDBY_MS, summarise, targetFor, trialPoints } from "./logic";
 
 const ACCENT = SPACE_CADET.attention;
@@ -115,7 +116,8 @@ export function SelectiveAttentionGame({ onExit, daily = null }) {
     record(trial, targetFor(trial).key === color.key, responseTime());
   }
 
-  const preflight = <GameSetupShell title="Selective Attention" categoryKey="attention" onExit={onExit} onStart={() => startMission(resetToReady)} rules="Tests focus under conflicting cues. Match the requested word, ink colour, or spoken colour. A right answer scores up to 100 points, fewer the slower the response (for a spoken cue, the time to hear the word is not counted); a wrong answer, or none within 6 seconds, scores 0.Easy: The cue is shown before each word.Medium: Audio is added to the possible cues.Hard: The cue is revealed with the word.">
+  const history = useClearanceRecord("selective-attention", { enabled: !daily, idle: phase === "preflight" || phase === "ready", done: phase === "summary", result: () => (summary ? { score: summary.score, metrics: summary, settings: { level: difficulty.key, roundCount } } : null) });
+  const preflight = <GameSetupShell history={history} title="Selective Attention" categoryKey="attention" onExit={onExit} onStart={() => startMission(resetToReady)} rules="Tests focus under conflicting cues. Match the requested word, ink colour, or spoken colour. A right answer scores up to 100 points, fewer the slower the response (for a spoken cue, the time to hear the word is not counted); a wrong answer, or none within 6 seconds, scores 0.Easy: The cue is shown before each word.Medium: Audio is added to the possible cues.Hard: The cue is revealed with the word.">
     <PickerSetting label="Difficulty" options={DIFFICULTY_OPTIONS.map((option) => ({ value: option, label: option.label }))} value={difficulty} onChange={setDifficulty} />
     <PickerSetting label="Trials" options={[3, 6, 10].map((value) => ({ value, label: String(value) }))} value={roundCount} onChange={setRoundCount} />
   </GameSetupShell>;

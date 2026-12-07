@@ -9,6 +9,7 @@ import { GameSetupShell, PickerSetting } from "../../components/GameSetupShell";
 import { PulsingPrompt } from "../../components/PulsingPrompt";
 import { useMissionTransition } from "../../hooks/useMissionTransition";
 import { SPACE_CADET } from "../../theme/spaceCadet";
+import { useClearanceRecord } from "../../stats/useClearance";
 import { angleToRadians, buildDailyTrials, buildSession, dailyResult, DAILY_STAGES, DEFAULT_ROUNDS, getAngleFromDrag, releasedInSlot, sessionSummary, SLOT_DEFINITIONS } from "./logic";
 
 const THEME_LIGHT = SPACE_CADET.black;
@@ -760,8 +761,10 @@ export function SpatialBeaconGame({ onExit, daily = null }) {
     );
   }
 
+  const history = useClearanceRecord("spatial-beacon", { enabled: !daily, idle: phase === "difficulty" || phase === "ready", done: phase === "summary", result: () => (summary && results.length ? { score: selectedDifficulty?.key === "hard" ? (summary.perfectRounds / results.length) * 1000 : summary.accuracy * 10, metrics: summary, settings: { difficulty: selectedDifficulty?.key, roundCount } } : null) });
   const preflight = (
     <GameSetupShell
+      history={history}
       title="Heading and Beacon"
       categoryKey="spatial"
       onExit={onExit}
