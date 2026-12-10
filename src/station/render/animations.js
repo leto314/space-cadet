@@ -26,11 +26,17 @@ export const MODEL_ANIMATIONS = {
   satelliteDish_large: [{ node: 'satelliteDish_large', sweep: 0.45, speed: 0.04 }],
 };
 
+// `spinnersCast`: whether what spins fast (the turbines' rotors, the drills) casts a shadow. The app draws the
+// sun's shadows only when something changes (render/effects.js shadowInterval): a rotor's shadow would stand
+// still under it; it casts none there.
+export const ANIMATION_OPTIONS = { spinnersCast: true };
+
 // Each copy of a model gets its own phase (not all in step).
 let counter = 0;
 const phaseOf = () => ((counter++ * 0.618034) % 1) * Math.PI * 2;
 
 function spinner(node, { spin, speed, bob = 0, sweep = 0 }) {
+  if (spin && !ANIMATION_OPTIONS.spinnersCast) node.traverse((o) => { o.castShadow = false; });
   const rest = node.rotation.clone();
   const restY = node.position.y;
   const phase = phaseOf();
@@ -161,8 +167,14 @@ export function appear(group, { size = 1, color = 0xb8aea4, drop = true } = {}) 
 // Calls every animation under `root` (every frame): `time` and `dt` the
 // world's, `real` the real time (platform/clock.js).
 // (Collected first: an animation may add or remove objects, the dust.)
+// Returns whether a building is dropping into place (its shadow moves).
 export function tickAnimations(root, time, dt, real = time) {
   const list = [];
   root.traverse((o) => { if (o.userData.tick) list.push(o); });
-  for (const o of list) o.userData.tick?.(time, dt, real);
+  let appearing = false;
+  for (const o of list) {
+    if (o.userData.appearing) appearing = true;
+    o.userData.tick?.(time, dt, real);
+  }
+  return appearing;
 }

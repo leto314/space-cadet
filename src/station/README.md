@@ -21,11 +21,43 @@
 >   every building wait until the island is on screen), saved on the phone after every change and restored the
 >   next time. `native/StationLayer.js` is its one view, laid over the pages: a window on Home's island room
 >   (a drag that starts on it turns the island, a quick flick goes on to the pages, a tap opens the Base page),
->   grown to full screen on the Base page (`src/screens/BaseScreen.js`: Build / Crew / Journey, two fingers to
->   zoom and move). `native/thumbnails.js` draws each building on a piece of island for the Build cards;
->   `native/journeyText.js` has the menus' words. Added to the game for this: `render/scene.js` setView (zoom and
+>   grown to full screen on the Base page (`src/screens/BaseScreen.js`, a sheet of glass: Build, the resources as
+>   rings filling up towards the launch and the tree of what can be built, from the first building to the
+>   vehicle, saying where an astronaut is missing; Crew, each crew member's portrait; Dev, for now: build
+>   everything or half, start over, start over on any planet). `native/thumbnails.js` draws each building close
+>   up on a thin piece of ground for the Build cards, and the crew's portraits; `native/journeyText.js` has the
+>   menus' words; `render/effects.js` capture draws the island without its sky (the island pictures in
+>   `inspiration/testpng`, made from the preview with it). Added to the game for this: `render/scene.js` setView (zoom and
 >   shift), `render/effects.js` setBackdrop ('black': the island floating on black), `game/controller.js`
 >   restore (a saved base).
+> - Light on the phone (its JavaScript has no JIT: each drawing call costs, and three.js issues them from
+>   JavaScript; a full base went from about 310 calls a picture to about 75 and 145 in turn):
+>   - every astronaut is merged into one mesh per material (`render/crew.js` rig: three.js skinning, one bone
+>     per vertex), 4 calls instead of about 12;
+>   - the light halos are drawn all at once (`render/haloBatch.js`), in both passes;
+>   - what does not shine (the suits, the crew's shadows) is left out of the glow buffer (`render/layers.js`),
+>     and the phone draws the glow buffer every other picture when nothing moves the view
+>     (`render/effects.js` setGlowEvery);
+>   - the world matrices are worked out once a picture, not once a pass, and the glow is added by the output
+>     pass (one full-screen pass less);
+>   - the sun's shadows are drawn only when something changes (a 2048 map fitted to the island as the sun sees
+>     it, `render/scene.js` fitShadowTo); the crew has soft shadows at its feet instead (`CREW_OPTIONS`), the
+>     rotors cast none (`ANIMATION_OPTIONS`). The web page keeps its moving shadows.
+>   - the GL view has the screen's own pixels (3x); the picture is drawn per zoom level
+>     (`PHONE_QUALITY.levelPixelRatios`): full resolution for the whole island, 2x and 1.75x zoomed in (the island
+>     fills the screen: at 3x the graphics chip could not keep up), set before zooming in and after zooming out,
+>     sharpened a little by the last pass when scaled up (`render/effects.js` setRenderScale); no FXAA; the glow
+>     and the sky keep their 2x size; the glow buffer does not work out the lights at all (`render/lighting.js`);
+>     the dust grows as the square root of the zoom; each picture waits for the GL to be done with the last one
+>     (`native/platform.js`: pictures no longer pile up, seconds late, when the graphics chip falls behind);
+>   - a building put down, moved or picked up no longer builds shaders again: what the old drawing had of
+>     its own is disposed one drawing later (`render/baseView.js` leftovers: disposed at once, three.js
+>     dropped the shaders the new drawing needed a moment later), the crew's shadow material is shared and
+>     the merged astronauts are made once per kind and copied;
+>   - while the view moves, 60 pictures a second only if the phone keeps up (`FPS.busyMs`), else a steady 30.
+>   - On the Base page the zoom has three levels, its button going 1x, 1.5x, 3x and back (`ZOOM_LEVELS`; 1x
+>     shows the island a little larger than fitted, `FRAMING.base`); two fingers move the view as on a map
+>     (`native/StationLayer.js`): a rubber band past the island's room, a glide when let go while moving.
 
 An isometric floating-island space base, viewed in the browser with three.js.
 The scene is drawn in a square frame (600 x 600 CSS pixels while developing; the

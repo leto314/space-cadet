@@ -63,6 +63,10 @@ export function createNativePlatform({ gl, pixelRatio }) {
     // refreshes never come exactly on time.)
     if (now - drawn < minGap - 0.004) return;
     drawn = now;
+    // (Wait for the GL to be done with the last picture before drawing the next one: expo-gl runs the drawing
+    // calls on a thread of its own, and when the graphics chip fell behind, pictures piled up there, the screen
+    // showing them seconds late. A call that returns a value waits for the calls before it.)
+    if (Platform.OS !== "web") gl.getError();
     const started = performance.now();
     for (const callback of [...frames]) callback(now);
     jsMs = jsMs * 0.95 + (performance.now() - started) * 0.05;

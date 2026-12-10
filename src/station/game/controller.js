@@ -237,10 +237,11 @@ export function createGame({ platform, config, scene, ui, random = Math.random }
   function showCrew() {
     const look = getLook(base.island.planet);
     const watch = watchersOf(base);
+    const asleep = new Set(sleepers(base).map((m) => m.id));
     ui.crew(base.crew.map((m) => ({
-      id: m.id, n: crewNumber(base, m), name: crewName(base, m), label: crewLabel(base, m), role: m.role, watch: watch.includes(m.id),
+      id: m.id, n: crewNumber(base, m), name: crewName(base, m), label: crewLabel(base, m), role: m.role, watch: watch.includes(m.id), asleep: asleep.has(m.id),
       // (Its face shows in the list: no helmet there.)
-      look: { persona: PERSONAS[m.look % 4], suit: look.crew?.suit ?? 'white', helmet: false, lamp: look.crew?.lamp },
+      look: { persona: PERSONAS[m.look % 4], suit: look.crew?.suit ?? 'white', helmet: false, lamp: look.crew?.lamp, stripe: ['none', 'red', 'blue', 'orange'][m.stripe] ?? 'none' },
     })), { nameColor: look.crew?.name ?? '#ffffff' });
   }
 

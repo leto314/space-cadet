@@ -38,8 +38,9 @@ export function createGameScene(view, baseView, config) {
     view.setLook(look);
     baseView.setIsland(base.island, ready?.island);
     prepare();
-    view.fitTo(baseView.islandGroup, baseView.headroomPoints(base.island), ready?.measured);
-    view.fitShadowTo(baseView.islandGroup);
+    const headroom = baseView.headroomPoints(base.island);
+    view.fitTo(baseView.islandGroup, headroom, ready?.measured);
+    view.fitShadowTo(baseView.islandGroup, headroom);
     view.setAtmosphere(baseView.islandGroup, base.island, look, config.island.headroom * config.cellSize);
   }
 
@@ -136,7 +137,8 @@ export function createGameScene(view, baseView, config) {
     // advance() moves everything; render() draws.
     advance({ time, dt, real, realDt }) {
       setFrameTime(time);
-      tickAnimations(baseView.root, time, dt, real);
+      // (A building dropping into place: its shadow follows it.)
+      if (tickAnimations(baseView.root, time, dt, real)) view.markShadows();
       view.update(real);
       baseView.updateYard(view.camera, real);
       baseView.tickPlacing(realDt);

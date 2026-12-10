@@ -22,6 +22,7 @@ export function createBaseView(config) {
   const yardGroup = new THREE.Group();
   yardGroup.name = 'yard';
   const placingGroup = new THREE.Group();
+  placingGroup.name = 'placing';
   // The soft lights of the base: a fixed pool (see lightPool.js).
   const lightPool = createLightPool();
   root.add(islandGroup, buildingGroup, highlightGroup, yardGroup, placingGroup, lightPool.group);
@@ -57,6 +58,7 @@ export function createBaseView(config) {
   // modules. `fresh`: the id of a building just built (it drops into place),
   // upgraded (`upgraded`: it bounces) or put down after a move (`moved`: it
   // bounces too, without the fall: it is already where the player clicked).
+  let leftovers = [];
   async function setBuildings(base, { fresh = null, upgraded = false, moved = false } = {}) {
     // Snapshot: the list can grow while the models load.
     const request = ++buildingsRequest;
@@ -73,9 +75,17 @@ export function createBaseView(config) {
       Promise.all(stored.map((b) => loadGhost(full, b.id, slotRotation(full, b), config.cellSize))),
     ]);
     if (request !== buildingsRequest) return; // a newer call will draw
+    // What the old drawing had of its own goes, one drawing later: disposing a material at once let three.js
+    // drop its shader, built again a moment later for the new one just like it (a freeze on the phone, which
+    // compiles shaders slowly), at every build or move.
+    for (const dispose of leftovers) dispose();
+    leftovers = [];
     buildingGroup.traverse((o) => {
-      if (o.name === 'wires') o.traverse((w) => w.geometry?.dispose());
-      if (o.name.startsWith('trails-')) { o.geometry.dispose(); o.material.dispose(); }
+      if (o.name === 'wires') o.traverse((w) => { if (w.geometry) leftovers.push(() => w.geometry.dispose()); });
+      if (o.name.startsWith('trails-')) leftovers.push(() => { o.geometry.dispose(); o.material.dispose(); });
+      // (The crew's skeletons and shadows are its own; its merged geometry is shared: render/crew.js rig.)
+      if (o.isSkinnedMesh) leftovers.push(() => o.skeleton.dispose());
+      if (o.name === 'crew-shadows') leftovers.push(() => o.dispose());
     });
     buildingGroup.clear();
     const look = getLook(snapshot.island.planet).buildings;

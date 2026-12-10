@@ -23,6 +23,8 @@ import { VerticalTiltShiftShader } from '../vendor/three/addons/shaders/Vertical
 import { createRng, deriveSeed } from '../engine/rng.js';
 import { setGlowOnly, glowOnlyUniform, nightBoost } from './lighting.js';
 import { buildClouds } from './clouds.js';
+import { createHaloBatch } from './haloBatch.js';
+import { LAYERS } from './layers.js';
 import { createPixels, fill, rect, circle, ellipse, strokeQuad, solid, radialGradient, linearGradient, toTexture } from './pixels.js';
 
 // --- Background ---------------------------------------------------------------
@@ -344,10 +346,25 @@ const MixShader = {
 export function createEffects(renderer, scene, camera, config) {
   const { width, height } = config.frame;
   const pr = renderer.getPixelRatio();
+  // The picture itself (the scene and its passes) is drawn at `renderScale` of the screen's pixels (setRenderScale:
+  // the phone draws it at its full resolution when the island is seen whole, its small details sharp, and at 2x
+  // when zoomed in, the details large), scaled up to the screen by the last pass. (The glow and the sky keep
+  // their own resolution, config.glowScale and backgroundScale.)
+  let renderScale = config.renderScale ?? 1;
+  const mainPr = () => pr * renderScale;
   const atmosphere = new THREE.Group();
   atmosphere.name = 'atmosphere';
   scene.add(atmosphere);
   const options = { bloom: true, particles: true, clouds: true, aurora: true, tilt: false, ao: false, fxaa: false, backdrop: 'look' };
+  // What is left out of the glow buffer (render/layers.js) is drawn in the picture.
+  camera.layers.enable(LAYERS.noGlow);
+  // The glow buffer: drawn again every `glowEvery` pictures (setGlowEvery: the phone, when nothing moves the
+  // view, every other one), or at the next picture when something changed (`glowStale`).
+  let glowEvery = 1;
+  let glowFrame = 0;
+  let glowStale = true;
+  // The soft halos of the lights (sprites named 'halo'), drawn all at once (render/haloBatch.js).
+  const halos = createHaloBatch(scene);
   // The background a look is painted with: its own ('look'), black ('black'), or 'halo': the app's frameless
   // island, its look's glow kept around the island only and black beyond (the sky stays: stars, a planet).
   const BLACK = 'radial-gradient(circle at 50% 50%, #000000 0%, #000000 100%)';
@@ -383,9 +400,9 @@ export function createEffects(renderer, scene, camera, config) {
   scene.add(nightSky);
 
   // Main chain: scene -> (AO) -> (bloom mix) -> (tilt-shift) -> output (tone mapping, sRGB).
-  const target = new THREE.WebGLRenderTarget(width * pr, height * pr, { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(width * mainPr(), height * mainPr(), { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
-  composer.setPixelRatio(pr);
+  composer.setPixelRatio(mainPr());
   composer.setSize(width, height);
   composer.addPass(new RenderPass(scene, camera));
   const aoPass = new GTAOPass(scene, camera, width, height);
@@ -420,15 +437,29 @@ export function createEffects(renderer, scene, camera, config) {
     });
   };
   composer.addPass(aoPass);
+  // (The glow is added over the picture by the output pass itself (tone mapping, sRGB), one pass over the whole
+  // picture less; by its own pass only with the tilt-shift, which blurs it with the rest.)
   const mixPass = new ShaderPass(MixShader);
   composer.addPass(mixPass);
   const tiltH = new ShaderPass(HorizontalTiltShiftShader);
   const tiltV = new ShaderPass(VerticalTiltShiftShader);
   composer.addPass(tiltH);
   composer.addPass(tiltV);
-  composer.addPass(new OutputPass());
+  const outputPass = new OutputPass();
+  // (It also sharpens a little when the picture is drawn smaller than the screen and scaled up by it, the last
+  // pass: `sharpen`, `texel` the size of a pixel of the picture.)
+  Object.assign(outputPass.uniforms, { tBloom: { value: null }, bloomMix: { value: 0 }, sharpen: { value: 0 }, texel: { value: new THREE.Vector2(1 / (width * mainPr()), 1 / (height * mainPr())) } });
+  outputPass.material.fragmentShader = outputPass.material.fragmentShader
+    .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform sampler2D tBloom;\n\t\tuniform float bloomMix;\n\t\tuniform float sharpen;\n\t\tuniform vec2 texel;')
+    .replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );
+			if ( sharpen > 0.0 ) {
+				vec3 around = texture2D( tDiffuse, vUv + vec2( texel.x, 0.0 ) ).rgb + texture2D( tDiffuse, vUv - vec2( texel.x, 0.0 ) ).rgb + texture2D( tDiffuse, vUv + vec2( 0.0, texel.y ) ).rgb + texture2D( tDiffuse, vUv - vec2( 0.0, texel.y ) ).rgb;
+				gl_FragColor.rgb = max( gl_FragColor.rgb + sharpen * ( gl_FragColor.rgb * 4.0 - around ), vec3( 0.0 ) );
+			}
+			if ( bloomMix > 0.0 ) gl_FragColor.rgb += bloomMix * texture2D( tBloom, vUv ).rgb;`);
+  composer.addPass(outputPass);
   const fxaaPass = new ShaderPass(FxaaShader);
-  fxaaPass.uniforms.resolution.value.set(width * pr, height * pr);
+  fxaaPass.uniforms.resolution.value.set(width * mainPr(), height * mainPr());
   composer.addPass(fxaaPass);
 
   // Glow chain: the scene with only what glows, blurred. Drawn off screen.
@@ -443,16 +474,19 @@ export function createEffects(renderer, scene, camera, config) {
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.5, 0.4, 0);
   glowComposer.addPass(bloomPass);
   mixPass.uniforms.tBloom.value = glowComposer.renderTarget2.texture;
+  outputPass.uniforms.tBloom.value = glowComposer.renderTarget2.texture;
 
   function updatePasses() {
     aoPass.enabled = options.ao;
-    mixPass.enabled = options.bloom;
+    mixPass.enabled = options.bloom && options.tilt;
+    outputPass.uniforms.bloomMix.value = options.bloom && !options.tilt ? 1 : 0;
+    glowStale = true;
     fxaaPass.enabled = options.fxaa;
     tiltH.enabled = options.tilt;
     tiltV.enabled = options.tilt;
     // Slight tilt-shift: sharp in the middle, a little blur towards top and bottom.
-    tiltH.uniforms.h.value = 1.2 / (width * pr);
-    tiltV.uniforms.v.value = 1.2 / (height * pr);
+    tiltH.uniforms.h.value = 1.2 / (width * mainPr());
+    tiltV.uniforms.v.value = 1.2 / (height * mainPr());
     tiltH.uniforms.r.value = 0.5;
     tiltV.uniforms.r.value = 0.5;
     if (particles) particles.visible = options.particles;
@@ -585,7 +619,9 @@ export function createEffects(renderer, scene, camera, config) {
     const ref = camera.userData.reference;
     const viewW = camera.right - camera.left;
     const viewH = camera.top - camera.bottom;
-    if (particles) particles.material.uniforms.zoom.value = ref ? (ref.top - ref.bottom) / viewH : 1;
+    // (The particles grow as the square root of the zoom, not as much as the zoom: zoomed in three times, a
+    // speck of dust nine times larger covered the screen with see-through dots to blend.)
+    if (particles) particles.material.uniforms.zoom.value = ref ? Math.sqrt((ref.top - ref.bottom) / viewH) : 1;
     if (aurora) {
       if (!ref) aurora.material.uniforms.view.value.set(1, 1, 0, 0);
       else aurora.material.uniforms.view.value.set(
@@ -638,11 +674,20 @@ export function createEffects(renderer, scene, camera, config) {
     if (aurora) aurora.material.uniforms.time.value = time;
     placeNightSky();
     if (space >= 0.5) nightSky.visible = false;
+    // The world matrices, once for the whole picture (both passes and the halos use them; three.js would work
+    // them out again for each pass).
+    scene.updateMatrixWorld();
+    const autoUpdate = scene.matrixWorldAutoUpdate;
+    scene.matrixWorldAutoUpdate = false;
+    halos.update();
     const skyWas = nightSky.visible;
+    const glowNow = glowStale || glowFrame++ % glowEvery === 0;
     // (What does not shine stays out of the glow pass: its visibility is
     // kept in userData.shown by its owner.)
     for (const o of noGlow) { o.userData.shown = o.visible; o.visible = false; }
-    if (options.bloom) {
+    if (options.bloom && glowNow) {
+      glowStale = false;
+      camera.layers.disable(LAYERS.noGlow);
       nightSky.visible = false; // (the stars do not bloom)
       // Glow buffer: only what glows, no background, no clouds, only glowing particles.
       const background = scene.background;
@@ -654,6 +699,7 @@ export function createEffects(renderer, scene, camera, config) {
       setGlowOnly(true);
       glowComposer.render(); // (the shadows are drawn once, for both passes)
       setGlowOnly(false);
+      camera.layers.enable(LAYERS.noGlow);
       scene.background = background;
       if (particles) particles.visible = particlesWere;
       if (clouds) clouds.group.visible = cloudsWere;
@@ -661,6 +707,7 @@ export function createEffects(renderer, scene, camera, config) {
     nightSky.visible = skyWas;
     for (const o of noGlow) o.visible = o.userData.shown ?? true;
     composer.render();
+    scene.matrixWorldAutoUpdate = autoUpdate;
   }
 
   // Leaving the planet (render/flight.js): 0 on the island .. 1 in space.
@@ -693,5 +740,64 @@ export function createEffects(renderer, scene, camera, config) {
     scene.background = backgroundTexture(cssOf(look), skyW, skyH, look.sky);
   }
 
-  return { render, set, setIsland, setNight, fitAO, compileAsync, options, setSpace, noGlow, preloadBackground, setBackdrop, markShadows: () => { shadowDirty = true; } };
+  return {
+    render, set, setIsland, setNight, fitAO, compileAsync, options, setSpace, noGlow, preloadBackground, setBackdrop,
+    markShadows: () => { shadowDirty = true; },
+    // The glow buffer drawn every `n` pictures (1: every picture).
+    setGlowEvery: (n) => { glowEvery = Math.max(1, Math.round(n)); },
+    // The halos gathered again at the next picture (something was built or moved).
+    refreshHalos: () => halos.refresh(),
+    // The picture drawn at `scale` of the screen's pixels (see renderScale).
+    setRenderScale(scale) {
+      if (scale === renderScale) return;
+      renderScale = scale;
+      composer.setPixelRatio(mainPr());
+      composer.setSize(width, height);
+      fxaaPass.uniforms.resolution.value.set(width * mainPr(), height * mainPr());
+      outputPass.uniforms.texel.value.set(1 / (width * mainPr()), 1 / (height * mainPr()));
+      outputPass.uniforms.sharpen.value = scale < 0.99 && !options.fxaa ? 0.18 : 0;
+      updatePasses();
+    },
+    getRenderScale: () => renderScale,
+    // (For the developer: the picture as it is drawn, at `scale` of the screen's pixels, without the sky behind
+    // the island (transparent there), the particles nor the aurora. { width, height, data }: RGBA bytes, rows top
+    // first.)
+    capture(time, scale = 2) {
+      const was = { scale: renderScale, background: scene.background, color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), toScreen: composer.renderToScreen, fxaa: fxaaPass.enabled, particles: particles?.visible, aurora: aurora?.visible, sky: nightSky.visible };
+      this.setRenderScale(scale);
+      scene.background = null;
+      renderer.setClearColor(0x000000, 0);
+      if (particles) particles.visible = false;
+      if (aurora) aurora.visible = false;
+      composer.renderToScreen = false;
+      fxaaPass.enabled = false;
+      glowStale = true;
+      const background = scene.background;
+      render(time);
+      nightSky.visible = false;
+      // (The finished picture is in the composer's buffer: copied to plain bytes.)
+      const source = composer.readBuffer;
+      const w = source.width;
+      const h = source.height;
+      const bytes = new THREE.WebGLRenderTarget(w, h);
+      const copy = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: MixShader.vertexShader, fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { gl_FragColor = texture2D(tDiffuse, vUv); }' });
+      copy.render(renderer, bytes, source);
+      const raw = new Uint8Array(w * h * 4);
+      renderer.readRenderTargetPixels(bytes, 0, 0, w, h, raw);
+      bytes.dispose();
+      copy.material.dispose();
+      const data = new Uint8Array(raw.length);
+      for (let y = 0; y < h; y++) data.set(raw.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+      scene.background = was.background ?? background;
+      renderer.setClearColor(was.color, was.alpha);
+      composer.renderToScreen = was.toScreen;
+      fxaaPass.enabled = was.fxaa;
+      if (particles) particles.visible = was.particles;
+      if (aurora) aurora.visible = was.aurora;
+      nightSky.visible = was.sky;
+      this.setRenderScale(was.scale);
+      glowStale = true;
+      return { width: w, height: h, data };
+    },
+  };
 }

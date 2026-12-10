@@ -47,13 +47,32 @@ export function createScene(canvas, config, { pixelRatio = 1, context = undefine
   // Colours per planet and the lighting preset (flat / soft / glow).
   const lighting = createLighting(renderer, scene, { hemi, sun, rim, bounce, sunDirection });
 
-  // Shadow box around `object`, so the whole island gets sharp shadows.
-  function fitShadowTo(object) {
+  // Shadow box around `object` (and `extraPoints`, world: the room the buildings may take above it), so the
+  // whole island gets sharp shadows: fitted to its real outline as the sun sees it (every vertex), not to a
+  // sphere round it (a flat island seen from the sun's height takes far less than that): more of the shadow
+  // map on the island, sharper shadows for the same size.
+  const lightEye = new THREE.OrthographicCamera();
+  function fitShadowTo(object, extraPoints = []) {
     const sphere = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
+    for (const p of extraPoints) sphere.expandByPoint(p);
     const r = sphere.radius;
     sun.target.position.copy(sphere.center);
     sun.position.copy(sphere.center).addScaledVector(sunDirection, r * 2);
-    Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: r * 4 });
+    sun.target.updateMatrixWorld();
+    sun.updateMatrixWorld();
+    // (As three.js places the shadow camera: at the light, looking at its target.)
+    lightEye.position.copy(sun.position);
+    lightEye.lookAt(sphere.center);
+    lightEye.updateMatrixWorld();
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    for (const point of collectPoints([object], extraPoints)) box.expandByPoint(p.copy(point).applyMatrix4(lightEye.matrixWorldInverse));
+    if (box.isEmpty()) {
+      Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: r * 4 });
+    } else {
+      const pad = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) * 0.02;
+      Object.assign(sun.shadow.camera, { left: box.min.x - pad, right: box.max.x + pad, top: box.max.y + pad, bottom: box.min.y - pad, near: Math.max(0.1, -box.max.z - r * 0.1), far: -box.min.z + r * 0.1 });
+    }
     sun.shadow.camera.updateProjectionMatrix();
   }
 
@@ -257,6 +276,14 @@ export function createScene(canvas, config, { pixelRatio = 1, context = undefine
     setBackdrop: (mode) => effects.setBackdrop(mode),
     // The sun's shadows drawn again on the next picture (see effects.js shadowInterval).
     markShadows: () => effects.markShadows(),
+    // The glow buffer drawn every `n` pictures (effects.js), and the halos gathered again (haloBatch.js).
+    setGlowEvery: (n) => effects.setGlowEvery(n),
+    refreshHalos: () => effects.refreshHalos(),
+    // The picture drawn at a share of the screen's pixels (effects.js renderScale).
+    setRenderScale: (scale) => effects.setRenderScale(scale),
+    getRenderScale: () => effects.getRenderScale(),
+    // The picture without the sky, for the developer (effects.js capture).
+    capture: (time, scale) => effects.capture(time, scale),
     // The view drawn to a point (a flight): see applyFocus; null: the island's view.
     setFocus(next) {
       focus = next;

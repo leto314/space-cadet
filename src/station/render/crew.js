@@ -31,6 +31,13 @@
 
 import * as THREE from 'three';
 import { frameTime } from './frameTime.js';
+import { leaveOutOfGlow } from './layers.js';
+import { createPixels, fill, rect, radialGradient, toTexture } from './pixels.js';
+
+// `blobShadows`: the crew on the island casts no shadow from the sun but has a soft round shadow at its feet
+// (the app: the sun's shadows are drawn only when something is built or moved, render/effects.js
+// shadowInterval; a walking astronaut's would stay behind). All of them one drawing call.
+export const CREW_OPTIONS = { blobShadows: false };
 
 // Size: nearly as high as a module (1), below its roof: bigger than life
 // next to the buildings, so it reads on a phone screen, never a giant.
@@ -675,6 +682,183 @@ function jumpAt(t, phase, role, hop, g) {
   return null;
 }
 
+
+// --- One mesh per material for a whole astronaut ------------------------------------------
+// Each moving part is a mesh of its own (about 11 an astronaut: a drawing call each, twice a picture with the
+// glow). On the island they are merged into one mesh per material (suit, visor, lights, blinking light), each
+// vertex following its part's pivot (three.js skinning, one bone per vertex, all its weight): the same
+// astronaut, the same poses, 4 calls. The parts are left as empty objects (the pivots, the crate and the
+// lantern, shown and hidden as before: a hidden one is shrunk to nothing, its halos hidden with it).
+const BONES = ['upper', 'legL', 'legR', 'armL', 'armR', 'foreL', 'foreR', 'head', 'crate', 'lantern'];
+const TOGGLED = ['crate', 'lantern'];
+// (The bones in a set order: the astronaut's scaled body, then its pivots as met going through it. A copy
+// finds its own the same way.)
+function boneList(a) {
+  const bones = [a.children[0]];
+  a.traverse((o) => { if (BONES.includes(o.name)) bones.push(o); });
+  return bones;
+}
+function rig(a) {
+  a.updateMatrixWorld(true);
+  const toRoot = a.matrixWorld.clone().invert();
+  const bones = boneList(a);
+  const boneOf = new Map(bones.map((b, i) => [b, i]));
+  const meshes = [];
+  a.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  // Per material: [{ mesh, bone }].
+  const byMaterial = new Map();
+  for (const mesh of meshes) {
+    let b = mesh;
+    while (b && !boneOf.has(b)) b = b.parent;
+    if (!byMaterial.has(mesh.material)) byMaterial.set(mesh.material, []);
+    byMaterial.get(mesh.material).push({ mesh, bone: boneOf.get(b) ?? 0 });
+  }
+  const merged = [];
+  const m = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  for (const [material, list] of byMaterial) {
+    const count = list.reduce((n, { mesh }) => n + mesh.geometry.getAttribute('position').count, 0);
+    const position = new Float32Array(count * 3);
+    const color = new Float32Array(count * 3);
+    const glow = new Float32Array(count);
+    const skinIndex = new Uint16Array(count * 4);
+    const skinWeight = new Float32Array(count * 4);
+    let i = 0;
+    for (const { mesh, bone } of list) {
+      m.multiplyMatrices(toRoot, mesh.matrixWorld);
+      const g = mesh.geometry;
+      const pos = g.getAttribute('position');
+      const col = g.getAttribute('color');
+      const gl = g.getAttribute('glow');
+      for (let k = 0; k < pos.count; k++, i++) {
+        v.fromBufferAttribute(pos, k).applyMatrix4(m);
+        position.set([v.x, v.y, v.z], i * 3);
+        if (col) color.set([col.getX(k), col.getY(k), col.getZ(k)], i * 3);
+        glow[i] = gl ? gl.getX(k) : 0;
+        skinIndex[i * 4] = bone;
+        skinWeight[i * 4] = 1;
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+    geometry.setAttribute('glow', new THREE.BufferAttribute(glow, 1));
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+    geometry.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
+    geometry.computeVertexNormals();
+    const lit = material === MATERIALS.lights || material === MATERIALS.blink;
+    const name = material === MATERIALS.blink ? 'blink' : material === MATERIALS.lights ? 'lights' : material === MATERIALS.visor ? 'visor' : 'suit';
+    merged.push({ geometry, material, lit, name });
+  }
+  // The parts become empty objects in their place (their children, the halos, stay with them).
+  let warnHalo = null;
+  for (const mesh of meshes) {
+    const holder = new THREE.Object3D();
+    holder.name = mesh.name === 'blink' || mesh.name === 'lights' ? '' : mesh.name;
+    holder.position.copy(mesh.position);
+    holder.quaternion.copy(mesh.quaternion);
+    holder.scale.copy(mesh.scale);
+    holder.visible = mesh.visible;
+    holder.userData = mesh.userData;
+    const parent = mesh.parent;
+    parent.children[parent.children.indexOf(mesh)] = holder;
+    holder.parent = parent;
+    mesh.parent = null;
+    for (const child of [...mesh.children]) {
+      holder.add(child);
+      if (mesh.name === 'blink' && child.isSprite) { warnHalo = child; child.userData.warnHalo = true; }
+    }
+    if (boneOf.has(mesh)) bones[boneOf.get(mesh)] = holder;
+  }
+  a.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(bones);
+  for (const { geometry, material, lit, name } of merged) {
+    const mesh = new THREE.SkinnedMesh(geometry, material);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    mesh.castShadow = !lit && !CREW_OPTIONS.blobShadows;
+    mesh.receiveShadow = !lit;
+    // (The suit and visor do not shine: left out of the glow buffer, render/layers.js.)
+    if (!lit) leaveOutOfGlow(mesh);
+    a.add(mesh);
+    mesh.bind(skeleton);
+    if (name === 'blink') blinkTick(mesh, warnHalo);
+  }
+  return a;
+}
+// An astronaut merged (rig), built once per kind and copied: the copies share the merged geometry, each has its
+// own skeleton (its own pivots). Merging takes a while on a phone: the crew is drawn again after every build.
+const rigged = new Map();
+function riggedAstronaut(options, halo, lamp) {
+  const key = `${JSON.stringify(options)}|${!!halo}`;
+  if (!rigged.has(key)) {
+    const a = crewModel(options);
+    if (halo) addHalos(a, halo, lamp);
+    rigged.set(key, rig(a));
+  }
+  const template = rigged.get(key);
+  const copy = template.clone(true);
+  let inverses = null;
+  template.traverse((o) => { if (o.isSkinnedMesh) inverses ??= o.skeleton.boneInverses; });
+  const skeleton = new THREE.Skeleton(boneList(copy), inverses.map((m) => m.clone()));
+  let warnHalo = null;
+  copy.traverse((o) => { if (o.isSprite && o.userData.warnHalo) warnHalo = o; });
+  copy.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    o.bind(skeleton, o.bindMatrix);
+    if (o.name === 'blink') blinkTick(o, warnHalo);
+  });
+  return copy;
+}
+
+// After a pose: the crate and the lantern, hidden, shrunk to nothing (they are part of the merged meshes).
+function syncToggled(nodes) {
+  for (const name of TOGGLED) {
+    const o = nodes[name];
+    if (o) o.scale.setScalar(o.visible ? 1 : 1e-4);
+  }
+}
+
+// The crew's soft shadows: a dark disc fading out, one per crew member, all in one mesh (instances).
+let blobLook = null; // { geometry, material }: shared by every crew drawn (never disposed: its shader stays)
+function blobShadows(count) {
+  if (!blobLook) {
+    const size = 64;
+    const pixels = createPixels(size, size);
+    const c = size / 2;
+    fill(pixels, rect(0, 0, size, size), radialGradient(c, c, 0, c, c, c, [[0, [0, 0, 0, 1]], [0.45, [0, 0, 0, 0.7]], [1, [0, 0, 0, 0]]]));
+    blobLook = {
+      geometry: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      material: new THREE.MeshBasicMaterial({ color: 0x000000, map: toTexture(pixels), transparent: true, opacity: 0.46, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    };
+  }
+  const mesh = new THREE.InstancedMesh(blobLook.geometry, blobLook.material, Math.max(1, count));
+  mesh.name = 'crew-shadows';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
+  mesh.raycast = () => {};
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  leaveOutOfGlow(mesh);
+  for (let i = 0; i < count; i++) mesh.setMatrixAt(i, BLOB.hidden);
+  return mesh;
+}
+// (Its shape: a soft oval stretched away from the sun (`sun`: where the scene's sun is, render/scene.js), about
+// as long as the sun's shadow of an astronaut would be, shifted that way: it reads as the shadow it replaces.)
+const BLOB = { width: 0.5, length: 0.9, shift: 0.24, y: 0.035, sun: [-8, 22, 14], hidden: new THREE.Matrix4().makeScale(0, 0, 0), m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
+const away = new THREE.Vector2(-BLOB.sun[0], -BLOB.sun[2]).normalize();
+BLOB.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-away.y, away.x));
+// Crew member `i`'s shadow: under (x, z), `size` its size (popping), `height` how far above the ground.
+function placeBlob(mesh, i, at = null, size = 1, height = 0) {
+  if (!at) mesh.setMatrixAt(i, BLOB.hidden);
+  else {
+    const k = size * (1 - Math.min(0.45, height * 0.6));
+    const shift = BLOB.shift * k;
+    mesh.setMatrixAt(i, BLOB.m.compose(BLOB.p.set(at.x + away.x * shift, BLOB.y, at.z + away.y * shift), BLOB.q, BLOB.s.set(BLOB.length * k, 1, BLOB.width * k)));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
 // The three.js crew (engine base.crew), each one where it is at the hour
 // (engine/life.js crewAt):
 //   stateOf(member)  its state now ({ mode, at (tiles), y, heading, what,
@@ -689,11 +873,12 @@ function jumpAt(t, phase, role, hop, g) {
 export function buildCrew(members, { stateOf, toWorld, cellSize, gravity = 1, hops, watchers = [], glow = null, helmet = true, suit = 'white', lamp = LIGHT.lamp, arriving = [], halo = null }) {
   const group = new THREE.Group();
   group.name = 'crew';
+  const blobs = CREW_OPTIONS.blobShadows ? blobShadows(members.length) : null;
+  if (blobs) group.add(blobs);
   members.forEach((m, i) => {
     const watch = watchers.includes(m.id);
-    const a = crewModel({ persona: PERSONA_NAMES[m.look % PERSONA_NAMES.length], suit, lamp, stripe: STRIPE_NAMES[m.stripe] ?? 'none', helmet, tablet: m.role === 'scientist', crate: m.role === 'cargo', lantern: watch });
+    const a = riggedAstronaut({ persona: PERSONA_NAMES[m.look % PERSONA_NAMES.length], suit, lamp, stripe: STRIPE_NAMES[m.stripe] ?? 'none', helmet, tablet: m.role === 'scientist', crate: m.role === 'cargo', lantern: watch }, halo, lamp);
     a.name = `crew-${m.id}`;
-    if (halo) addHalos(a, halo, lamp);
     const nodes = Object.fromEntries([...NODES, 'crate', 'lantern'].map((n) => [n, a.getObjectByName(n)]));
     nodes.restY = nodes.upper.position.y;
     // The lantern's light on the ground, under the watcher.
@@ -718,7 +903,7 @@ export function buildCrew(members, { stateOf, toWorld, cellSize, gravity = 1, ho
       // (On its way home: its name is not shown, main.js.)
       a.userData.homeward = !!s.homeward;
       a.visible = s.mode !== 'home';
-      if (!a.visible) return;
+      if (!a.visible) { if (blobs) placeBlob(blobs, i); return; }
       a.position.copy(toWorld(s.at));
       a.position.y = s.y;
       a.rotation.y = s.heading;
@@ -753,6 +938,8 @@ export function buildCrew(members, { stateOf, toWorld, cellSize, gravity = 1, ho
       }
       applyPose(a, nodes, p, t, phase);
       if (nodes.lantern) nodes.lantern.visible = s.lamp;
+      syncToggled(nodes);
+      if (blobs) placeBlob(blobs, i, a.position, Math.max(0.001, size), (s.y ?? 0) + (p.bob ?? 0));
       if (pool) {
         pool.visible = s.lamp;
         // (It stays on the ground, whatever the jumps and bobs.)

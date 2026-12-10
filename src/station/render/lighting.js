@@ -51,8 +51,17 @@ export function patchMaterial(material) {
   if (!material || patched.has(material)) return;
   if (!material.isMeshStandardMaterial || material.userData.noGlow) return;
   patched.add(material);
+  // (While the glow buffer is drawn, the lights are not worked out at all: only what glows is kept there. The
+  // whole lighting of every pixel, done for nothing, was most of that pass. Not for physical materials, whose
+  // extras read the lighting's results.)
+  const skipLights = !material.isMeshPhysicalMaterial;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, glowUniforms);
+    if (skipLights) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <lights_physical_fragment>', 'if ( !glowOnly ) {\n#include <lights_physical_fragment>')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n}');
+    }
     // Per-vertex glow amount (attribute "glow", 0 when a mesh has none).
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')

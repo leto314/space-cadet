@@ -23,31 +23,50 @@ import { createGameScene } from "../render/gameScene.js";
 import { createScene } from "../render/scene.js";
 import * as THREE from "three";
 
-import { build as buildOn, plannedSpot } from "../engine/index.js";
+import { baseStatus, build as buildOn, clearTiles, plannedSpot, syncCrew, wakeAll } from "../engine/index.js";
 import { ghostMaterial, loadBuilding, loadWarmUp, tilesCentre } from "../render/buildings.js";
+import { ANIMATION_OPTIONS } from "../render/animations.js";
 import { collectPoints } from "../render/camera.js";
+import { CREW_OPTIONS } from "../render/crew.js";
 import { createNativePlatform } from "./platform";
 import { adaptContext, canvasFor, withWebGL2 } from "./glContext";
 
 // How the island is framed, in one place (change these, every screen follows):
 //   home   on Home, the island's middle at `islandAt` of its window's height (0.5: centred), `zoom` times the
 //          fitted size
-//   base   on the Base page, `zoom` times the fitted size, its middle in the part of the screen the sheet leaves
-//          free; the "back to the whole island" button comes back to it
+//   base   on the Base page, `zoom` times the fitted size (a little more than fitted: hardly any room left on
+//          the sides), its middle in the part of the screen the sheet leaves free; the zoom button comes back
+//          to it after its last level (ZOOM_LEVELS)
 //   room   moved with two fingers, the island may leave at most that share of what the screen shows empty
 //          between its edge and the screen's (0.15: 15% of space at most)
-export const FRAMING = { home: { zoom: 1, islandAt: 0.56 }, base: { zoom: 1 }, room: 0.15 };
+export const FRAMING = { home: { zoom: 1, islandAt: 0.56 }, base: { zoom: 1.07 }, room: 0.15 };
+// The Base page's zoom button goes through these (times the page's framing: 1x is the whole island), and back
+// to 1x after the last; two fingers zoom anywhere between the first and the last.
+export const ZOOM_LEVELS = [1, 1.5, 3];
 // What the phone saves on the picture (the web version draws everything at full cost): the glow at half
-// resolution, the sun's shadows on a 2048 map (4096 on the web), smoothed edges (FXAA: no multisampling here).
-// The sky (background, night sky) is painted 35% wider than the frame on every side, at half resolution (a soft
-// gradient and small stars): zoomed in and moved, the view never runs off its edge. The sun's shadows: a sharp
-// 4096 map, as on the web, drawn again only when something changes (a building, a flight) and otherwise every
-// `shadowInterval` seconds (the crew walking), not every few pictures.
+// resolution, smoothed edges (FXAA: no multisampling here). The sky (background, night sky) is painted 35% wider
+// than the frame on every side, at half resolution (a soft gradient and small stars): zoomed in and moved, the
+// view never runs off its edge.
+// The sun's shadows, as small mobile games do them: the island and its buildings do not move, so their shadows
+// are drawn once, again only when something changes (a building put down, moved, dropping into place, a flight
+// taking off), on a 2048 map fitted to the island as the sun sees it (sharp, a quarter of the memory of 4096);
+// the crew gets soft round shadows at its feet instead (render/crew.js), the rotors none.
+// The glow buffer is drawn every `glowEveryIdle` pictures when nothing moves the view (every picture otherwise):
+// once blurred, the glow of a light that moves a little lags by a picture at most.
+// The picture, per zoom level (ZOOM_LEVELS, `levelPixelRatios`): at the screen's full resolution (0: 3x on most
+// iPhones) for the whole island (its small details sharp, and much of the screen is sky), at 2x and 1.75x
+// zoomed in (the details large; the island fills the screen: at 3x, the graphics chip could not keep up). Set
+// before zooming in, after zooming out: the expensive picture is never drawn on the way. Drawn smaller than the
+// screen, the last pass sharpens it a little as it scales it up. No FXAA (a full pass over 3x pictures; the
+// screen's own pixels are fine enough). The glow and the sky keep the resolution they had at 2x (`glowScale`,
+// `backgroundScale`: shares of a 2x picture).
 // The planet's glow round the island reaches `haloReach` of the screen's width from its middle, and the night's
 // blue haze is drawn at `nightHaze` of its strength: soft, fading out towards the edges.
-export const PHONE_QUALITY = { glowScale: 0.5, shadowMap: 4096, shadowInterval: 0.33, fxaa: true, skyMargin: 0.35, backgroundScale: 0.5, haloReach: 0.44, nightHaze: 0.45 };
-// Pictures per second: when nothing moves, and while the player touches, the view moves or the vehicle flies.
-export const FPS = { idle: 30, active: 60 };
+export const PHONE_QUALITY = { glowScale: 0.5, shadowMap: 2048, shadowInterval: Infinity, glowEveryIdle: 2, levelPixelRatios: [0, 2, 1.75], fxaa: false, skyMargin: 0.35, backgroundScale: 0.5, haloReach: 0.44, nightHaze: 0.45 };
+// Pictures per second: when nothing moves, and while the player touches, the view moves or the vehicle flies;
+// `active` only if a picture takes less than `busyMs` of JavaScript (else 30 then too: a steady 30, with time
+// left between pictures for the fingers, rather than 60 asked for and missed, the touches waiting).
+export const FPS = { idle: 30, active: 60, busyMs: 14 };
 
 const SAVE_KEY = "space-cadet:station:v1";
 const SAVE_DELAY_MS = 800;
@@ -120,6 +139,8 @@ function createUi() {
       const flying = !!status.flight;
       if (flying && !state.status?.flight) { cancelAnimationFrame(viewAnimation); adjusted = false; boost(2000); }
       if (!flying && state.status?.flight) setTimeout(() => { void station.reframe("base", 900); }, 300);
+      // (Whatever the game changed, the sun's shadows follow: drawn again at the next picture.)
+      instance?.view.markShadows();
       update({ status });
       save();
     },
@@ -146,7 +167,12 @@ export async function startStation(rawGl, { frame, backdrop = "halo", active = t
   try {
     const gl = adaptContext(rawGl);
     const pixelRatio = gl.drawingBufferWidth / frame.width;
-    const config = { ...CONFIG, glowScale: PHONE_QUALITY.glowScale, skyMargin: PHONE_QUALITY.skyMargin, backgroundScale: PHONE_QUALITY.backgroundScale, shadowInterval: PHONE_QUALITY.shadowInterval, haloReach: PHONE_QUALITY.haloReach, nightHaze: PHONE_QUALITY.nightHaze, particleScale: frame.width / CONFIG.frame.width, frame: { ...CONFIG.frame, width: frame.width, height: frame.height, marginPx: Math.round((CONFIG.frame.marginPx * frame.width) / CONFIG.frame.width) } };
+    // (The shadows drawn only when something changes: see PHONE_QUALITY.)
+    CREW_OPTIONS.blobShadows = true;
+    ANIMATION_OPTIONS.spinnersCast = false;
+    // (Shares of a 2x picture: the glow and the sky as large in pixels as they were at 2x.)
+    const at2x = pixelRatio > 2 ? (2 / pixelRatio) ** 2 : 1;
+    const config = { ...CONFIG, glowScale: PHONE_QUALITY.glowScale * at2x, skyMargin: PHONE_QUALITY.skyMargin, backgroundScale: PHONE_QUALITY.backgroundScale * at2x, shadowInterval: PHONE_QUALITY.shadowInterval, haloReach: PHONE_QUALITY.haloReach, nightHaze: PHONE_QUALITY.nightHaze, particleScale: frame.width / CONFIG.frame.width, frame: { ...CONFIG.frame, width: frame.width, height: frame.height, marginPx: Math.round((CONFIG.frame.marginPx * frame.width) / CONFIG.frame.width) } };
     const platform = setPlatform(createNativePlatform({ gl, pixelRatio }));
     wantActive = active;
     platform.setPaused(!active);
@@ -165,6 +191,7 @@ export async function startStation(rawGl, { frame, backdrop = "halo", active = t
     scene.setLighting(settings.get("lighting"));
     for (const id of STATION_EFFECTS) view.setEffect(id, settings.get(id));
     view.setEffect("fxaa", PHONE_QUALITY.fxaa);
+    view.setGlowEvery(PHONE_QUALITY.glowEveryIdle);
     view.scene.traverse((object) => { if (object.isDirectionalLight && object.castShadow) object.shadow.mapSize.set(PHONE_QUALITY.shadowMap, PHONE_QUALITY.shadowMap); });
     const angle = settings.get("cameraAngle");
     view.setElevation(angle);
@@ -184,12 +211,24 @@ export async function startStation(rawGl, { frame, backdrop = "halo", active = t
       warmTimer = setTimeout(() => { warmed = key; void warmUpGently(base, key).then((done) => { if (done) step("buildings' shaders"); }); }, WARM_UP_DELAY_MS);
       return Promise.resolve();
     };
-    // A building put down, moved or upgraded: the shadows are drawn again.
+    // A building put down, moved or upgraded, one being carried: the shadows are drawn again, the halos
+    // gathered again. (The building being carried casts none: a see-through ghost.)
     const setBuildings = scene.setBuildings.bind(scene);
-    scene.setBuildings = async (...args) => { const result = await setBuildings(...args); view.markShadows(); return result; };
+    scene.setBuildings = async (...args) => { const result = await setBuildings(...args); view.markShadows(); view.refreshHalos(); return result; };
+    const setPlacingGhost = scene.setPlacingGhost.bind(scene);
+    scene.setPlacingGhost = async (...args) => {
+      const result = await setPlacingGhost(...args);
+      instance?.baseView.root.getObjectByName("placing")?.traverse((o) => { o.castShadow = false; });
+      view.markShadows();
+      return result;
+    };
+    for (const name of ["clearPlacing", "redrawIsland"]) {
+      const original = scene[name].bind(scene);
+      scene[name] = (...args) => { const result = original(...args); view.markShadows(); return result; };
+    }
 
     const game = createGame({ platform, config, scene, ui: createUi() });
-    instance = { gl, platform, view, baseView, scene, game, settings, frame, config };
+    instance = { gl, platform, view, baseView, scene, game, settings, frame, config, pixelRatio };
     // Each picture: the building being previewed breathes (see station.preview).
     platform.clock.onFrame((now) => { breathe(now); followFlight(now); });
     if (saved) await game.restore(saved);
@@ -240,15 +279,38 @@ function animateView(target, ms = 480) {
 
 let activeUntil = 0;
 let idleTimer = null;
+// (A picture's JavaScript when the view moves: the glow drawn every picture then, about a third more than the
+// average, mostly taken while nothing moves.)
+const activeFps = () => ((instance?.platform.frameMs() ?? 0) * 1.35 > FPS.busyMs ? FPS.idle : FPS.active);
+// The picture's resolution for zoom `zoom` (times the page's framing; its nearest level, PHONE_QUALITY
+// levelPixelRatios).
+function renderScaleFor(zoom) {
+  const near = ZOOM_LEVELS.reduce((best, level, i) => (Math.abs(level - zoom) < Math.abs(ZOOM_LEVELS[best] - zoom) ? i : best), 0);
+  const ratio = PHONE_QUALITY.levelPixelRatios[near] || instance.pixelRatio;
+  return Math.min(1, ratio / instance.pixelRatio);
+}
+function updateRenderScale() {
+  if (!instance) return;
+  instance.view.setRenderScale(renderScaleFor(userView.zoom / FRAMING.base.zoom));
+}
 // Draws at FPS.active for `ms` (a touch, a camera move...), then back to FPS.idle unless something still moves.
 function boost(ms = 900) {
+  const wasActive = activeUntil > performance.now();
   activeUntil = Math.max(activeUntil, performance.now() + ms);
-  instance?.platform.setMaxFps(FPS.active);
+  if (!wasActive) instance?.platform.setMaxFps(activeFps());
+  instance?.view.setGlowEvery(1);
   clearTimeout(idleTimer);
   const check = () => {
     const left = activeUntil - performance.now();
-    if (left > 0 || instance?.game.flying) { idleTimer = setTimeout(check, Math.max(200, left)); return; }
+    if (left > 0 || instance?.game.flying) {
+      instance?.platform.setMaxFps(activeFps());
+      idleTimer = setTimeout(check, Math.min(400, Math.max(200, left)));
+      return;
+    }
     instance?.platform.setMaxFps(FPS.idle);
+    instance?.view.setGlowEvery(PHONE_QUALITY.glowEveryIdle);
+    // (The view has stopped: the picture's resolution follows the zoom, once.)
+    updateRenderScale();
   };
   idleTimer = setTimeout(check, ms);
 }
@@ -269,8 +331,10 @@ function islandBox() {
   if (outline?.id !== id) outline = { id, points: collectPoints([island]).filter((_, k) => k % 4 === 0), key: null, box: null };
   camera.updateMatrixWorld();
   const m = camera.matrixWorldInverse.elements;
-  const key = `${m.map((v) => v.toFixed(3)).join(",")}|${ref.left.toFixed(3)}|${ref.top.toFixed(3)}|${ref.right.toFixed(3)}`;
-  if (outline.key === key) return outline.box;
+  // (Worked out again only when the camera turned or the fitted frame changed: numbers compared, no text made,
+  // it is asked at every move of the fingers.)
+  const key = [...m, ref.left, ref.top, ref.right];
+  if (outline.key && outline.key.every((v, i) => Math.abs(v - key[i]) < 1e-4)) return outline.box;
   let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
   const { width, height } = instance.frame;
   for (const point of outline.points) {
@@ -406,6 +470,30 @@ async function showPreview(key) {
   instance.view.markShadows();
 }
 
+// --- The developer tab (BaseScreen, for now): a base filled at once ----------------------------------------------
+
+// Builds on `base` (a copy) whatever can be built, the crew woken as it comes, the decorations cleared when they
+// are in the way; `limit` builds at most. Returns how many.
+function fillBase(base, limit = Infinity) {
+  let count = 0;
+  let cleared = false;
+  while (count < limit) {
+    syncCrew(base);
+    wakeAll(base);
+    const offer = baseStatus(base).offers.find((o) => o.state === "available");
+    if (!offer) {
+      if (cleared || !clearTiles(base).ok) break;
+      cleared = true;
+      continue;
+    }
+    if (!buildOn(base, offer.key).ok) break;
+    count += 1;
+  }
+  syncCrew(base);
+  wakeAll(base);
+  return count;
+}
+
 // --- What the screens can do ---------------------------------------------------------------------------------
 
 const game = () => instance?.game;
@@ -413,6 +501,23 @@ export const station = {
   get ready() { return state.phase === "ready"; },
   get instance() { return instance; },
   setActive(active) { wantActive = active; instance?.platform.setPaused(!(active && foreground)); },
+  // The Base page's zoom (times its framing: 1 the whole island), and its button: the next of ZOOM_LEVELS round
+  // the middle of what the screen shows, back to the whole island after the last.
+  zoomLevel: () => userView.zoom / FRAMING.base.zoom,
+  zoomStep() {
+    if (!instance || instance.game.flying || !visibleArea) return Promise.resolve();
+    const now = userView.zoom / FRAMING.base.zoom;
+    const next = ZOOM_LEVELS.find((level) => level > now + 0.05);
+    // (Zooming in: the picture's resolution for the new level first; out: once there, see boost.)
+    if (!next) return station.reframe("base", 480).then(updateRenderScale);
+    instance.view.setRenderScale(Math.min(renderScaleFor(next), instance.view.getRenderScale()));
+    const zoom = next * FRAMING.base.zoom;
+    const c = { x: instance.frame.width / 2, y: instance.frame.height / 2 };
+    const mid = { x: (visibleArea.left + visibleArea.right) / 2, y: (visibleArea.top + visibleArea.bottom) / 2 };
+    const q = { x: (mid.x - c.x - userView.x) / userView.zoom, y: (mid.y - c.y - userView.y) / userView.zoom };
+    adjusted = true;
+    return station.animateView(clampView({ zoom, x: mid.x - c.x - q.x * zoom, y: mid.y - c.y - q.y * zoom }), 420);
+  },
   // How long the game's own JavaScript takes per picture (milliseconds, averaged): what the phone's processor
   // spends besides drawing.
   frameMs: () => instance?.platform.frameMs() ?? 0,
@@ -483,6 +588,24 @@ export const station = {
   fps: () => instance?.platform.fps() ?? 0,
   // A brand new base (the Station lab).
   newBase: (planet, seed) => game()?.newBase({ planet, seed, useSeed: true }),
+  // The developer tab: the base `share` built (1: everything, the launch ready; 0.5: about half the builds), drawn
+  // at once; a new base (only its first building) on `planet` (the one here by default).
+  async devFill(share = 1) {
+    const base = game()?.base;
+    if (!base || instance.game.flying) return;
+    clearPreview();
+    const all = fillBase(structuredClone(base));
+    const copy = structuredClone(base);
+    fillBase(copy, share >= 1 ? Infinity : Math.round(all * share));
+    await game().restore(copy);
+    void station.reframe("base", 300);
+  },
+  async devRestart(planet = null) {
+    const base = game()?.base;
+    if (!base || instance.game.flying) return;
+    clearPreview();
+    await game().newBase({ planet: planet ?? base.island.planet, seed: Math.floor(Math.random() * 1e6), useSeed: true });
+  },
   // Where a point of the world is in the frame (pixels), with the current camera.
   toFrame(point) {
     if (!instance) return null;

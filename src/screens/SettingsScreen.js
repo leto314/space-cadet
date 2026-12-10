@@ -30,7 +30,9 @@ export function SettingsScreen({ onClose }) {
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <PageHeader kicker="PROFILE" title="Settings" onBack={() => setClosing(true)} />
       <Text style={styles.note}>Sound, voice, haptics and your account will be set here.</Text>
-      {__DEV__ ? <>
+      {/* (The developer tools: in development, or in a production bundle started with EXPO_PUBLIC_DEV_TOOLS=1, to
+          measure the station as it runs for real: npx expo start --no-dev --minify.) */}
+      {__DEV__ || process.env.EXPO_PUBLIC_DEV_TOOLS === "1" ? <>
         <Text style={styles.sectionLabel}>DEVELOPER</Text>
         <View style={styles.card}>
           <Row label="Debug mode" value={debug.enabled ? "On" : "Off"} valueColor={debug.enabled ? DEBUG_COLOR : null} onPress={() => { setSubClosing(false); setSubPage("debug"); }} />
